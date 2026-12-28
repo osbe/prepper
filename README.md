@@ -10,6 +10,8 @@ Tracks a household emergency supply: what you stock, how much you want on hand, 
 
 `backend/API_CLIENT.md` describes what a client needs to know about the API.
 
+[ROADMAP.md](ROADMAP.md) says what comes next, and which app leads.
+
 ## Local development
 
 ```bash
