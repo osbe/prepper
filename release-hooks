@@ -1,0 +1,56 @@
+#!/usr/bin/env bash
+# Repo-specific half of a release; driven by ~/bin/release. See RELEASING.md.
+set -euo pipefail
+
+BE_CHART="backend/app/helm/Chart.yaml"
+FE_CHART="frontend/helm/prepper-frontend/Chart.yaml"
+SPEC="backend/rest/src/main/resources/openapi.yaml"
+POMS=(backend/pom.xml backend/core/pom.xml backend/rest/pom.xml backend/app/pom.xml)
+NPM_DIRS=(frontend mobile)
+
+chart_version() { grep '^version:' "$1" | awk '{print $2}'; }
+
+case ${1:-} in
+  get-version)
+    chart_version "$BE_CHART"
+    ;;
+  update)
+    CURRENT=$2; NEW=$3
+    for CHART in "$BE_CHART" "$FE_CHART"; do
+      sed -i "s/^version: .*/version: $NEW/" "$CHART"
+      sed -i "s/^appVersion: .*/appVersion: \"$NEW\"/" "$CHART"
+    done
+    sed -i "s/^  version: .*/  version: $NEW/" "$SPEC"
+    for POM in "${POMS[@]}"; do
+      sed -i "s|<version>$CURRENT</version>|<version>$NEW</version>|g" "$POM"
+    done
+    for DIR in "${NPM_DIRS[@]}"; do
+      (cd "$DIR" && npm version "$NEW" --no-git-tag-version --allow-same-version >/dev/null)
+    done
+    ;;
+  stage)
+    git add "$BE_CHART" "$FE_CHART" "$SPEC" "${POMS[@]}"
+    for DIR in "${NPM_DIRS[@]}"; do git add "$DIR/package.json" "$DIR/package-lock.json"; done
+    ;;
+  check)
+    # Fail unless every versioned file says $2.
+    WANT=$2; FAIL=0
+    expect() { [[ "$2" == "$WANT" ]] || { echo "$1 says '$2', expected '$WANT'" >&2; FAIL=1; }; }
+    for CHART in "$BE_CHART" "$FE_CHART"; do
+      expect "$CHART version" "$(chart_version "$CHART")"
+      expect "$CHART appVersion" "$(grep '^appVersion:' "$CHART" | awk '{print $2}' | tr -d '"')"
+    done
+    expect "$SPEC" "$(grep -m1 '^  version:' "$SPEC" | awk '{print $2}')"
+    for POM in "${POMS[@]}"; do
+      expect "$POM" "$(grep -m1 '<version>' "$POM" | sed -E 's|.*<version>(.*)</version>.*|\1|')"
+    done
+    for DIR in "${NPM_DIRS[@]}"; do
+      expect "$DIR/package.json" "$(grep -m1 '"version"' "$DIR/package.json" | cut -d'"' -f4)"
+    done
+    exit "$FAIL"
+    ;;
+  *)
+    echo "Usage: $0 get-version | update CURRENT NEW | stage | check VERSION" >&2
+    exit 1
+    ;;
+esac

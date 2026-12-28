@@ -157,6 +157,6 @@ A native executable can be built with `./mvnw package -Dnative`, or `-Dnative -D
 
 - [API_CLIENT.md](API_CLIENT.md) — building a frontend or mobile app against this API: auth flow, write semantics, business rules, and what the API deliberately does not do.
 - [DEPLOY.md](DEPLOY.md) — running it on Kubernetes, from a local cluster to the published Helm chart.
-- [RELEASING.md](RELEASING.md) — cutting a release, and what the tag triggers.
+- [RELEASING.md](../RELEASING.md) — cutting a release, and what the tag triggers.
 
 Docker images are published to `ghcr.io/osbe/prepper-backend` and Helm charts to `oci://ghcr.io/osbe/charts` on every tagged release.

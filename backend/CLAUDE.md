@@ -62,8 +62,8 @@ The generator groups operations by the **first path segment**, not by tag (`useT
 
 ## Releases
 
-Versions live in six files that must agree: `app/helm/Chart.yaml` (`version` and `appVersion`), the four POMs, and `info.version` in `openapi.yaml`. The `release-hooks` script bumps all of them; the release workflow fails if the pushed `v*.*.*` tag does not match `Chart.yaml`. See `RELEASING.md`.
+All components of the monorepo share one version, bumped by `release-hooks` in the repo root. See `../RELEASING.md`.
 
 ## Documentation
 
-`README.md` (overview, API, dev workflow), `API_CLIENT.md` (client/mobile integration guide), `DEPLOY.md` (Kubernetes), `RELEASING.md` (release flow). Keep them in sync when changing config, env vars, or endpoints — the API table in `README.md` and the Helm value table in `DEPLOY.md` are the two that drift most easily. `API_CLIENT.md` documents server-side business rules (the 25% low-stock threshold, the 30-day expiry window, PUT's replace-all semantics) that clients are told not to reimplement — if you change any of those, update it.
+`README.md` (overview, API, dev workflow), `API_CLIENT.md` (client/mobile integration guide), `DEPLOY.md` (Kubernetes), `../RELEASING.md` (release flow). Keep them in sync when changing config, env vars, or endpoints — the API table in `README.md` and the Helm value table in `DEPLOY.md` are the two that drift most easily. `API_CLIENT.md` documents server-side business rules (the 25% low-stock threshold, the 30-day expiry window, PUT's replace-all semantics) that clients are told not to reimplement — if you change any of those, update it.

@@ -100,11 +100,4 @@ Ingress is disabled by default:
 
 ## CI/CD
 
-| Workflow | Trigger | What it does |
-|----------|---------|--------------|
-| `ci.yml` | Push / PR to `main` | lint + build |
-| `release.yml` | GitHub release published | validates tag == Chart version, builds multi-arch image (`amd64`/`arm64`), pushes to GHCR, packages and pushes Helm chart as OCI artifact |
-
-Images are published to `ghcr.io/<owner>/prepper-frontend:<version>` and `:latest`.
-
-To release, bump `version` and `appVersion` in `helm/prepper-frontend/Chart.yaml` to `X.Y.Z`, commit, then publish a GitHub release tagged `vX.Y.Z`.
+CI and releases are shared by the whole monorepo; see [RELEASING.md](../RELEASING.md).

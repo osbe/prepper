@@ -33,8 +33,8 @@ The spec's `servers:` block lists two entries:
 **There is no ingress in this repo.** `app/helm/values.yaml` sets `service.type: ClusterIP` and
 `app/helm/templates/` contains no `ingress.yaml`, so a fresh `helm install` produces a service
 reachable only from inside the cluster. Before a mobile app can reach it, someone must put an
-Ingress, LoadBalancer, or tunnel in front of it — that happens outside this repo (see the
-`prepper-infra` repo referenced in [DEPLOY.md](DEPLOY.md)).
+Ingress, LoadBalancer, or tunnel in front of it — that happens outside this repo (in the
+`infrastructure` repo, see [DEPLOY.md](DEPLOY.md)).
 
 Make the base URL a build-time or settings-screen configuration value. Do not hardcode
 `localhost`: it works in the simulator and fails on a physical device, which is a confusing

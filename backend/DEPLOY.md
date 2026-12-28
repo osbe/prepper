@@ -4,7 +4,7 @@ There are three ways to deploy:
 
 - **From source** — build the image locally and install the chart bundled in this repo with plain Helm. Intended for local development against a throwaway cluster.
 - **Published chart** — install the pre-built chart from `oci://ghcr.io/osbe/charts`. Intended for any real cluster.
-- **Full stack** — the `prepper-infra` repo deploys backend, frontend, and PostgreSQL together with Helmfile. That is the supported path for the production cluster; the two options below deploy the backend alone.
+- **Production** — Flux deploys backend, frontend, and PostgreSQL from the `infrastructure` repo. The two options below deploy the backend alone.
 
 ---
 
@@ -156,9 +156,9 @@ kubectl create secret generic prepper-backend-credentials \
 
 ---
 
-## Full stack (Helmfile)
+## Production (Flux)
 
-The `prepper-infra` repo deploys the whole Prepper stack — backend, frontend, and PostgreSQL — pinning each to a released chart version. It consumes the published chart above; nothing in this repo is referenced directly. See that repo's README for setup, and bump the `backend:` version in its `helmfile.yaml` to roll out a new backend release.
+The `infrastructure` repo holds the `HelmRelease`s for the whole stack. Flux installs new chart versions automatically, so a release of this repo is also a deployment. See [RELEASING.md](../RELEASING.md).
 
 ---
 

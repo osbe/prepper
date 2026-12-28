@@ -1,0 +1,11 @@
+node_modules/
+target/
+dist/
+.idea/
+.vscode/
+.DS_Store
+*.tgz
+.env
+.env.*
+!.env.example
+.claude/settings.local.json
