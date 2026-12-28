@@ -1,0 +1,1 @@
+-- Seed data is intentionally empty. Add your stock through the API.
