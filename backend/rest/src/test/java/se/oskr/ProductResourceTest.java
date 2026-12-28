@@ -21,7 +21,7 @@ class ProductResourceTest {
   @AfterEach
   void cleanup() {
     for (Long id : createdProductIds) {
-      given().auth().basic("admin", "admin").delete("/products/{id}", id);
+      given().auth().preemptive().basic("admin", "admin").delete("/products/{id}", id);
     }
     createdProductIds.clear();
   }
@@ -30,6 +30,7 @@ class ProductResourceTest {
     long id =
         given()
             .auth()
+            .preemptive()
             .basic("admin", "admin")
             .contentType(ContentType.JSON)
             .body(
@@ -53,6 +54,7 @@ class ProductResourceTest {
     String body = String.format("{\"quantity\": %s, \"expiryDate\": \"%s\"}", qty, date);
     return given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .contentType(ContentType.JSON)
         .body(body)
@@ -69,6 +71,7 @@ class ProductResourceTest {
   void listProductsReturnsEmptyInitially() {
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .when()
         .get("/products")
@@ -82,6 +85,7 @@ class ProductResourceTest {
     long id =
         given()
             .auth()
+            .preemptive()
             .basic("admin", "admin")
             .contentType(ContentType.JSON)
             .body(
@@ -108,6 +112,7 @@ class ProductResourceTest {
 
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .when()
         .get("/products/{id}", id)
@@ -117,6 +122,7 @@ class ProductResourceTest {
 
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .when()
         .delete("/products/{id}", id)
@@ -126,7 +132,14 @@ class ProductResourceTest {
 
   @Test
   void getNonExistentProductReturns404() {
-    given().auth().basic("admin", "admin").when().get("/products/99999").then().statusCode(404);
+    given()
+        .auth()
+        .preemptive()
+        .basic("admin", "admin")
+        .when()
+        .get("/products/99999")
+        .then()
+        .statusCode(404);
   }
 
   @Test
@@ -136,6 +149,7 @@ class ProductResourceTest {
 
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .queryParam("category", "WATER")
         .when()
@@ -152,6 +166,7 @@ class ProductResourceTest {
 
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .contentType(ContentType.JSON)
         .body(
@@ -179,6 +194,7 @@ class ProductResourceTest {
   void updateNonExistentProduct() {
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .contentType(ContentType.JSON)
         .body(
@@ -193,7 +209,14 @@ class ProductResourceTest {
 
   @Test
   void deleteNonExistentProduct() {
-    given().auth().basic("admin", "admin").when().delete("/products/99999").then().statusCode(404);
+    given()
+        .auth()
+        .preemptive()
+        .basic("admin", "admin")
+        .when()
+        .delete("/products/99999")
+        .then()
+        .statusCode(404);
   }
 
   @Test
@@ -204,6 +227,7 @@ class ProductResourceTest {
 
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .when()
         .get("/products/{id}/stock", productId)
@@ -216,6 +240,7 @@ class ProductResourceTest {
   void listProductStockNonExistentProduct() {
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .when()
         .get("/products/99999/stock")
@@ -231,6 +256,7 @@ class ProductResourceTest {
 
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .contentType(ContentType.JSON)
         .body(
@@ -266,6 +292,7 @@ class ProductResourceTest {
 
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .contentType(ContentType.JSON)
         .body(
@@ -282,6 +309,7 @@ class ProductResourceTest {
   void createStockEntryNonExistentProduct() {
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .contentType(ContentType.JSON)
         .body(
@@ -305,6 +333,7 @@ class ProductResourceTest {
 
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .when()
         .get("/products/{id}/stock", productId)
@@ -318,13 +347,21 @@ class ProductResourceTest {
 
   @Test
   void userCanReadProducts() {
-    given().auth().basic("user", "user").when().get("/products").then().statusCode(200);
+    given()
+        .auth()
+        .preemptive()
+        .basic("user", "user")
+        .when()
+        .get("/products")
+        .then()
+        .statusCode(200);
   }
 
   @Test
   void userCannotCreateProduct() {
     given()
         .auth()
+        .preemptive()
         .basic("user", "user")
         .contentType(ContentType.JSON)
         .body(
@@ -346,6 +383,7 @@ class ProductResourceTest {
   void createProductWithInvalidCategoryReturns400() {
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .contentType(ContentType.JSON)
         .body(
@@ -362,6 +400,7 @@ class ProductResourceTest {
   void createProductWithoutNameReturns400() {
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .contentType(ContentType.JSON)
         .body(
@@ -378,6 +417,7 @@ class ProductResourceTest {
   void createProductWithoutCategoryReturns400() {
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .contentType(ContentType.JSON)
         .body(
@@ -394,6 +434,7 @@ class ProductResourceTest {
   void createProductWithoutTargetQuantityReturns400() {
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .contentType(ContentType.JSON)
         .body(
@@ -410,6 +451,7 @@ class ProductResourceTest {
   void createProductWithNegativeTargetQuantityReturns400() {
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .contentType(ContentType.JSON)
         .body(
@@ -426,6 +468,7 @@ class ProductResourceTest {
   void createProductWithOverlongNameReturns400() {
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .contentType(ContentType.JSON)
         .body(
@@ -444,6 +487,7 @@ class ProductResourceTest {
     long productId = createProduct("Water", "WATER", "LITERS", 10);
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .contentType(ContentType.JSON)
         .body(
@@ -462,6 +506,7 @@ class ProductResourceTest {
 
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .contentType(ContentType.JSON)
         .body(

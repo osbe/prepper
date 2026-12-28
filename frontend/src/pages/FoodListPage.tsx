@@ -5,6 +5,7 @@ import type { Category, ProductPayload } from '../types'
 import { FOOD_CATEGORIES } from '../types'
 import { useProducts, useCreateProduct } from '../hooks/useProducts'
 import { useBackendStatus } from '../context/useBackendStatus'
+import { useCanWrite } from '../context/useAuth'
 import ProductCard from '../components/products/ProductCard'
 import CategoryFilter from '../components/products/CategoryFilter'
 import BottomSheet from '../components/ui/BottomSheet'
@@ -17,6 +18,7 @@ export default function FoodListPage() {
   const [showAddProduct, setShowAddProduct] = useState(false)
   const [addError, setAddError] = useState<string | null>(null)
   const isOffline = useBackendStatus()
+  const canWrite = useCanWrite()
   const { data: allProducts = [], isLoading, error } = useProducts(category)
   const createProduct = useCreateProduct()
 
@@ -61,7 +63,7 @@ export default function FoodListPage() {
       </div>
 
       {/* FAB */}
-      {!showAddProduct && (
+      {canWrite && !showAddProduct && (
         <button
           onClick={() => setShowAddProduct(true)}
           disabled={isOffline}

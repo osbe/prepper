@@ -180,7 +180,7 @@ The `infrastructure` repo holds the `HelmRelease`s for the whole stack. Flux ins
 | `auth.adminPassword` | `CHANGEME` | Password for the seeded admin user |
 | `auth.userPassword` | `CHANGEME` | Password for the seeded regular user |
 | `auth.createSecret` | `true` | Render the auth Secret from these values |
-| `cors.origins` | `http://localhost:3000` | Comma-separated browser origins allowed to call the API. Only browser-based clients need this; set it to your frontend's real origin. Never leave it empty — Quarkus allows every origin when none are configured |
+| `cors.origins` | `http://localhost:3000` | Comma-separated browser origins allowed to call the API. Only needed for browser clients on another origin; the web app calls the API through its own. Never leave it empty — Quarkus allows every origin when none are configured |
 | `service.type` / `service.port` | `ClusterIP` / `8080` | Service exposure |
 | `resources` | 100m/256Mi → 500m/512Mi | Container requests and limits |
 | `fullnameOverride` | `prepper-backend` | Name for the rendered resources, and the prefix of the Secret and ConfigMap names |
@@ -189,7 +189,11 @@ The `infrastructure` repo holds the `HelmRelease`s for the whole stack. Flux ins
 
 Seeded user passwords are re-applied on every pod start — the app deletes and recreates both users at boot (`Startup.java`), so changing `auth.*` and upgrading the release is enough to rotate them.
 
-With `db.createSecret: false` or `auth.createSecret: false`, the chart skips rendering that Secret but the Deployment still mounts it by name — you must create `prepper-backend-db-secret` (keys `DB_USER`, `DB_PASSWORD`) or `prepper-backend-auth-secret` (keys `APP_ADMIN_PASSWORD`, `APP_USER_PASSWORD`) yourself.
+With `db.createSecret: false` or `auth.createSecret: false`, the chart skips rendering that Secret but the Deployment still mounts it by name — you must create `prepper-backend-db-secret` (keys `DB_USER`, `DB_PASSWORD`) or `prepper-backend-auth-secret` (keys `APP_ADMIN_PASSWORD`, `APP_USER_PASSWORD`, `APP_SESSION_KEY`) yourself.
+
+The session key for the web app's login is derived from a random seed, `db.password` and the two `auth` passwords. The chart makes the seed at the first install and reads it back from the Secret on upgrades. Logins survive restarts and upgrades; changing any of the three passwords, or deleting the Secret, logs everyone out of the web app.
+
+The proxy in front must pass on `Host` and set `X-Forwarded-Proto`, replacing any value the client sent. The backend trusts these headers, so do not expose its Service directly.
 
 ## Chart structure
 
@@ -202,6 +206,6 @@ app/helm/
     deployment.yaml            ← liveness/readiness probes on /q/health/live and /q/health/ready
     service.yaml               ← ClusterIP on port 8080
     secret.yaml                ← DB credentials (rendered when db.createSecret: true)
-    auth-secret.yaml           ← seeded user passwords (rendered when auth.createSecret: true)
-    configmap.yaml             ← DB_URL, DB_SCHEMA_GENERATION, QUARKUS_HTTP_AUTH_BASIC
+    auth-secret.yaml           ← seeded user passwords, session key (rendered when auth.createSecret: true)
+    configmap.yaml             ← DB_URL, DB_SCHEMA_GENERATION, QUARKUS_HTTP_AUTH_BASIC, CORS_ORIGINS
 ```

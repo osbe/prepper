@@ -38,10 +38,14 @@ public class UserIdentityProvider
                   new String(request.getPassword().getPassword()), user.password)) {
             throw new AuthenticationFailedException();
           }
-          return QuarkusSecurityIdentity.builder()
-              .setPrincipal(new QuarkusPrincipal(request.getUsername()))
-              .addRoles(new HashSet<>(Arrays.asList(user.role.split(","))))
-              .build();
+          return identityOf(user);
         });
+  }
+
+  static SecurityIdentity identityOf(User user) {
+    return QuarkusSecurityIdentity.builder()
+        .setPrincipal(new QuarkusPrincipal(user.username))
+        .addRoles(new HashSet<>(Arrays.asList(user.role.split(","))))
+        .build();
   }
 }

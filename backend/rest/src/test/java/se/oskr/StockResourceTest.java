@@ -21,7 +21,7 @@ class StockResourceTest {
   @AfterEach
   void cleanup() {
     for (Long id : createdProductIds) {
-      given().auth().basic("admin", "admin").delete("/products/{id}", id);
+      given().auth().preemptive().basic("admin", "admin").delete("/products/{id}", id);
     }
     createdProductIds.clear();
   }
@@ -30,6 +30,7 @@ class StockResourceTest {
     long id =
         given()
             .auth()
+            .preemptive()
             .basic("admin", "admin")
             .contentType(ContentType.JSON)
             .body(
@@ -53,6 +54,7 @@ class StockResourceTest {
     String body = String.format("{\"quantity\": %s, \"expiryDate\": \"%s\"}", qty, date);
     return given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .contentType(ContentType.JSON)
         .body(body)
@@ -69,6 +71,7 @@ class StockResourceTest {
   void getExpiredStockEmpty() {
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .when()
         .get("/stock/expired")
@@ -85,6 +88,7 @@ class StockResourceTest {
 
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .when()
         .get("/stock/expired")
@@ -105,6 +109,7 @@ class StockResourceTest {
 
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .when()
         .get("/stock/expired")
@@ -124,6 +129,7 @@ class StockResourceTest {
 
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .when()
         .get("/stock/expiring")
@@ -143,6 +149,7 @@ class StockResourceTest {
 
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .queryParam("days", 7)
         .when()
@@ -161,6 +168,7 @@ class StockResourceTest {
 
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .when()
         .get("/stock/expiring")
@@ -176,6 +184,7 @@ class StockResourceTest {
 
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .when()
         .get("/stock/low")
@@ -193,6 +202,7 @@ class StockResourceTest {
 
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .when()
         .get("/stock/low")
@@ -208,6 +218,7 @@ class StockResourceTest {
 
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .when()
         .get("/stock/low")
@@ -222,6 +233,7 @@ class StockResourceTest {
 
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .when()
         .get("/stock/low")
@@ -243,6 +255,7 @@ class StockResourceTest {
 
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .when()
         .get("/stock/low")
@@ -261,6 +274,7 @@ class StockResourceTest {
 
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .contentType(ContentType.JSON)
         .body(
@@ -278,6 +292,7 @@ class StockResourceTest {
   void updateNonExistentStockEntry() {
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .contentType(ContentType.JSON)
         .body(
@@ -297,6 +312,7 @@ class StockResourceTest {
 
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .when()
         .delete("/stock/{id}", entryId)
@@ -305,6 +321,7 @@ class StockResourceTest {
 
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .when()
         .get("/products/{id}/stock", productId)
@@ -315,12 +332,26 @@ class StockResourceTest {
 
   @Test
   void deleteNonExistentStockEntry() {
-    given().auth().basic("admin", "admin").when().delete("/stock/99999").then().statusCode(404);
+    given()
+        .auth()
+        .preemptive()
+        .basic("admin", "admin")
+        .when()
+        .delete("/stock/99999")
+        .then()
+        .statusCode(404);
   }
 
   @Test
   void userCanReadStock() {
-    given().auth().basic("user", "user").when().get("/stock/expired").then().statusCode(200);
+    given()
+        .auth()
+        .preemptive()
+        .basic("user", "user")
+        .when()
+        .get("/stock/expired")
+        .then()
+        .statusCode(200);
   }
 
   @Test
@@ -330,6 +361,7 @@ class StockResourceTest {
 
     given()
         .auth()
+        .preemptive()
         .basic("user", "user")
         .contentType(ContentType.JSON)
         .body(
@@ -349,6 +381,7 @@ class StockResourceTest {
 
     given()
         .auth()
+        .preemptive()
         .basic("user", "user")
         .when()
         .delete("/stock/{id}", entryId)
@@ -364,6 +397,7 @@ class StockResourceTest {
 
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .queryParam("days", 90)
         .when()
@@ -382,6 +416,7 @@ class StockResourceTest {
 
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .contentType(ContentType.JSON)
         .body(
@@ -406,6 +441,7 @@ class StockResourceTest {
 
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .contentType(ContentType.JSON)
         .body(
@@ -424,6 +460,7 @@ class StockResourceTest {
 
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .contentType(ContentType.JSON)
         .body(String.format("{\"quantity\": 8, \"expiryDate\": \"%s\"}", expiry))
@@ -441,6 +478,7 @@ class StockResourceTest {
 
     given()
         .auth()
+        .preemptive()
         .basic("user", "user")
         .contentType(ContentType.JSON)
         .body(String.format("{\"quantity\": 8, \"expiryDate\": \"%s\"}", expiry))
@@ -457,6 +495,7 @@ class StockResourceTest {
 
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .contentType(ContentType.JSON)
         .body("{}")

@@ -46,7 +46,11 @@ on every single request; over plain HTTP it is exposed on the wire.
 
 ## 3. Authentication
 
-HTTP Basic on every endpoint except the health checks. Send the header on every request:
+There are two ways in. Apps and scripts use HTTP Basic, described first. The web app uses a
+[session cookie](#session-cookie-web-app).
+
+HTTP Basic works on every endpoint except the health checks, which need no login. Send the
+header on every request, without waiting for a `401`:
 
 ```
 Authorization: Basic base64(username + ":" + password)
@@ -54,7 +58,7 @@ Authorization: Basic base64(username + ":" + password)
 
 ### Login flow
 
-There is no token endpoint and no session. "Logging in" means: collect credentials, verify them
+With HTTP Basic there is no token and no session. "Logging in" means: collect credentials, verify them
 once against `GET /me`, and store them for reuse.
 
 ```
@@ -86,9 +90,33 @@ Store them in the platform secure store: **Keychain** on iOS, **EncryptedSharedP
 the Keystore on Android, `expo-secure-store` under Expo, `flutter_secure_storage` under Flutter.
 Not `UserDefaults`, not `SharedPreferences`, not `AsyncStorage`, not a plain file.
 
-Note that the server sends `WWW-Authenticate: Basic` on a `401`. That is harmless for a native
-HTTP client but triggers the browser's native credential dialog in a WebView-based stack — if
-you are building with Capacitor or a WebView, intercept `401` before the browser sees it.
+A `401` carries no `WWW-Authenticate` header, so browsers and WebViews do not open their own
+login dialog. It also means that HTTP clients which only send credentials when challenged must be
+told to send them up front ("preemptive" authentication).
+
+### Session cookie (web app)
+
+A web page has no secure store, so the web app does not keep the password. It logs in once and
+the browser holds an encrypted cookie that scripts cannot read:
+
+```
+POST /login     Content-Type: application/x-www-form-urlencoded
+j_username=admin&j_password=...
+
+200 → Set-Cookie: prepper-session=...; HttpOnly; SameSite=Strict; Secure
+401 → credentials are wrong
+
+POST /logout
+204 → the cookie is expired
+```
+
+- The session lasts 30 days from its last use. `Secure` is set when the request came over HTTPS.
+- The user is looked up on every request, so a changed role applies at once.
+- Logging out removes the cookie from that browser. The server keeps no list of sessions, so a
+  copied cookie stays valid until it runs out or the key changes. Changing a password under Helm
+  also changes the key, which logs everyone out.
+- `SameSite=Strict` means the page and the API must share a site. The web app reaches the API
+  through its own origin, at `/api`.
 
 ## 4. Data model
 
@@ -197,6 +225,9 @@ last-write-wins with no conflict detection. If your app queues edits while offli
 them later, it will silently overwrite anything changed in the meantime. Either keep the app
 online-only for writes, or reconcile in the client before replaying.
 
+When you replay a queue, only drop an edit once the server has accepted it or called it invalid
+(`400`, `404`). On `401`, `403`, `408`, `429`, `5xx` or no answer, keep the queue and stop.
+
 ### Consuming stock
 
 There is no "consume" operation. Draw stock down yourself: `PATCH` the entry to its new
@@ -222,6 +253,8 @@ client** — a second implementation will disagree with the server at the bounda
 - An entry with a null `expiryDate` sorts last in `GET /products/{id}/stock` and appears in
   neither report. The API will not let you create one — `expiryDate` is required — so this only
   matters for rows predating that rule.
+- The web app stores "does not expire" as `9999-12-31`, since a date is required. The server does
+  not treat that date specially; show it as "no expiry", and send it for such items.
 - Deleting a product deletes all of its stock entries.
 
 ### Timezone
@@ -268,7 +301,7 @@ The 255-character limits are not arbitrary: the underlying columns are `varchar(
 | Status | Meaning | Body |
 |---|---|---|
 | `400` | Validation failure or unparseable value | Two shapes, see below |
-| `401` | Missing or invalid credentials | Empty, plus `WWW-Authenticate: Basic` |
+| `401` | Missing or invalid credentials, or an ended session | Empty |
 | `403` | Authenticated but lacking the role (a `user` attempting a write) | Empty |
 | `404` | No such id, or no such parent product | Empty |
 
@@ -341,8 +374,13 @@ http://localhost:19006   capacitor://localhost    ionic://localhost
 ```
 
 Allowed methods are `GET,POST,PUT,PATCH,DELETE,OPTIONS`; allowed request headers are
-`authorization` and `content-type`; `www-authenticate` is exposed so a client can read it off a
-`401`. Preflights are cached for 24 hours.
+`authorization` and `content-type`. Preflights are cached for 24 hours.
+
+**A page served from the same origin as the API needs no entry**, which is how the web app works.
+Behind a proxy that ends HTTPS, the backend only recognises its own origin if the proxy passes on
+the original `Host` and sends `X-Forwarded-Proto` (and `X-Forwarded-Port` when the port is not the
+standard one). Without them every write from the browser gets a `403`, while reads still work,
+because browsers send no `Origin` header on a same-origin `GET`.
 
 **If your origin is not on that list, set `CORS_ORIGINS`** — a comma-separated list — rather than
 adding to the default:

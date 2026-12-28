@@ -16,7 +16,7 @@ That's it — no local database setup. In dev and test mode Quarkus Dev Services
 
 The API is on <http://localhost:8080>, the Dev UI on <http://localhost:8080/q/dev/>.
 
-Every endpoint requires HTTP Basic Auth. Two users are seeded at startup; in dev they are `admin` / `admin` and `user` / `user`:
+Every endpoint requires a login, HTTP Basic Auth being the simplest. Two users are seeded at startup; in dev they are `admin` / `admin` and `user` / `user`:
 
 ```bash
 curl -u admin:admin http://localhost:8080/products
@@ -40,6 +40,8 @@ The full contract is in [`rest/src/main/resources/openapi.yaml`](rest/src/main/r
 
 | Method | Path | Description |
 |---|---|---|
+| `POST` | `/login` | Start a session, for the web app. Handled by Quarkus, so not in the spec's paths |
+| `POST` | `/logout` | End the session |
 | `GET` | `/me` | The authenticated user, their roles, and whether they may write |
 | `GET` | `/products` | List products (optional `?category=`), each with its `currentStock` |
 | `POST` | `/products` | Create a product |
@@ -59,7 +61,7 @@ Health checks are exposed separately at `/q/health` (plus `/q/health/live` and `
 
 ### Authentication and roles
 
-HTTP Basic Auth, backed by users in the database. Two roles:
+HTTP Basic Auth for apps and scripts, or a session cookie for the web app, backed by users in the database. Two roles:
 
 - **`user`** — read-only. All `GET` endpoints.
 - **`admin`** — everything, including all writes. The seeded admin holds both roles.
@@ -68,7 +70,7 @@ Passwords come from `APP_ADMIN_PASSWORD` and `APP_USER_PASSWORD`, defaulting to 
 
 Unauthenticated requests get `401`; a `user` attempting a write gets `403`.
 
-There is no token endpoint and no session — clients send the Basic header on every request. `GET /me` is the credential check: `200` returns the username, roles, and a `canWrite` flag, `401` means the credentials are wrong. Clients should gate write UI on `canWrite` rather than on the username.
+Basic clients send the header on every request. The web app instead sends the password once, to `POST /login`, and gets an encrypted, HttpOnly cookie; see [API_CLIENT.md](API_CLIENT.md#session-cookie-web-app). `GET /me` is the credential check: `200` returns the username, roles, and a `canWrite` flag, `401` means the credentials are wrong. Clients should gate write UI on `canWrite` rather than on the username.
 
 ```bash
 curl -u admin:admin http://localhost:8080/me
@@ -102,11 +104,13 @@ rest/   JAX-RS resources, auth, OpenAPI spec — no business logic
 app/    aggregator: runnable app, configuration, Helm chart, Dockerfiles
 ```
 
-**The OpenAPI spec drives the HTTP layer.** `openapi-generator-maven-plugin` generates the JAX-RS interfaces (`se.oskr.api`) and DTOs (`se.oskr.model`) into `rest/target/generated-sources/` at build time; `ProductResource`, `StockResource` and `MeResource` implement those interfaces. Generated sources are never edited by hand.
+**The OpenAPI spec drives the HTTP layer.** `openapi-generator-maven-plugin` generates the JAX-RS interfaces (`se.oskr.api`) and DTOs (`se.oskr.model`) into `rest/target/generated-sources/` at build time; `ProductResource`, `StockResource`, `MeResource` and `LogoutResource` implement those interfaces. Generated sources are never edited by hand.
 
 To add an endpoint: edit `openapi.yaml`, rebuild so the interface regenerates, implement the new method in the matching resource, and put the logic in a service in `core/`. The `jaxrs-spec` generator groups operations by the **first path segment**, not by tag — `/products/...` → `ProductsApi`, `/stock/...` → `StockApi`, `/me` → `MeApi`. Tags still matter for client generators and documentation, which do group by tag.
 
-Authentication uses a custom `UserIdentityProvider` rather than `quarkus-security-jpa`, because that extension only scans entities in the application's own module and would not see `User` in `core/`.
+Authentication uses a custom `UserIdentityProvider` rather than `quarkus-security-jpa`, because that extension only scans entities in the application's own module and would not see `User` in `core/`. `SessionIdentityProvider` does the same lookup for the session cookie.
+
+HTTP settings (login, CORS, proxy headers) are in `rest/src/main/resources/META-INF/microprofile-config.properties`, so the tests in `rest/` run with the same ones as production. The rest is in `app/`'s `application.properties`.
 
 ### Database
 
@@ -126,7 +130,7 @@ PostgreSQL via Hibernate ORM Panache. The schema is managed with `quarkus.hibern
 ./mvnw test -pl rest -am -Dtest=ProductResourceTest -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
-`@QuarkusTest` tests live in `rest/`; they authenticate with `.auth().basic("admin", "admin")`. CI runs `spotless:check`, the test suite, and a package build on every push and PR to `main` — formatting failures break the build, so run `spotless:apply` before pushing.
+`@QuarkusTest` tests live in `rest/`; they authenticate with `.auth().preemptive().basic("admin", "admin")`. CI runs `spotless:check`, the test suite, and a package build on every push and PR to `main` — formatting failures break the build, so run `spotless:apply` before pushing.
 
 ### Configuration
 
@@ -138,6 +142,7 @@ PostgreSQL via Hibernate ORM Panache. The schema is managed with `quarkus.hibern
 | `DB_SCHEMA_GENERATION` | prod | Hibernate schema mode, defaults to `update`. Set through the chart's `db.schemaGeneration` value when deploying with Helm |
 | `APP_ADMIN_PASSWORD` | all | Seeded admin password, defaults to `admin` |
 | `APP_USER_PASSWORD` | all | Seeded user password, defaults to `user` |
+| `APP_SESSION_KEY` | all | Encrypts the web app's session cookie, at least 16 characters. If it is not set, a new one is made at every start and everyone has to log in again. The chart generates it |
 | `CORS_ORIGINS` | all | Comma-separated browser origins allowed to call the API. Defaults to the common localhost dev-server and Capacitor/Ionic origins. Never set it empty — Quarkus allows *every* origin when none are configured |
 
 In dev and test none of these need to be set.

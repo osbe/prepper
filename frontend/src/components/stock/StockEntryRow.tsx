@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import type { Category, StockEntry, Unit } from '../../types'
 import { NO_EXPIRY_DATE } from '../../types'
 import { useFormatDate } from '../../i18n/useFormatDate'
+import { useCanWrite } from '../../context/useAuth'
 import { ClockIcon, EditIcon, TakeOutIcon } from '../ui/icons'
 import { formatNumber, getUnitStep } from './unitStep'
 
@@ -38,6 +39,7 @@ export default function StockEntryRow({
 }: Props) {
   const { t } = useTranslation()
   const formatDate = useFormatDate()
+  const canWrite = useCanWrite()
 
   const handleUseOne = () => {
     const step = getUnitStep(unit)
@@ -72,6 +74,7 @@ export default function StockEntryRow({
             </span>
           )}
         </div>
+        {canWrite && (
         <button
           onClick={handleUseOne}
           disabled={isMutating}
@@ -80,6 +83,7 @@ export default function StockEntryRow({
         >
           <TakeOutIcon className="w-6 h-6 shrink-0" />
         </button>
+        )}
       </div>
 
       <div className="border-t border-gray-200 dark:border-gray-700 -mx-4" />

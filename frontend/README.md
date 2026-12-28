@@ -1,18 +1,24 @@
 # Prepper Frontend
 
-React SPA for managing a prepper stash — track food, water, and other supplies by category, monitor expiry dates, and get alerts when stock runs low.
+React web app for a household emergency supply: track food and water, see what is about to expire, and what is running low.
 
 ## Features
 
+### Login
+Log in as `admin` (can change things) or `user` (read-only, with the editing controls hidden). The server keeps you logged in with a cookie for 30 days from last use. The password is not stored.
+
 ### Dashboard
-Central overview with three alert panels:
-- **Expired** — items past their expiry date, highlighted for immediate action
-- **Expiring soon** — items expiring within the next 30 days
-- **Low stock** — products where current quantity falls below the configured target
-- **Water widget** — dedicated water status with total volume and days of supply remaining
+- A **preparedness rating**
+- **Expired** — batches past their expiry date
+- **Expiring soon** — batches that expire within 30 days
+- **Low stock** — products with less than 25% of their target quantity
+
+The server decides the last three; see [API_CLIENT.md](../backend/API_CLIENT.md).
 
 ### Food inventory
-Organize supplies across categories: preserved food, dry goods, freeze-dried, canned, medicine, fuel, and more. Each product has a name, category, unit, and a **target quantity** so you always know how far off-target you are.
+Products in four categories: preserved food, dry goods, freeze-dried and staples. Each has a unit and a **target quantity**.
+
+The API also has medicine, fuel and other. The web app cannot add or list those yet.
 
 ### Stock batches
 Every product holds individual stock entries — one per purchase batch. Each entry tracks:
@@ -21,13 +27,22 @@ Every product holds individual stock entries — one per purchase batch. Each en
 - Storage location
 - Free-text notes
 
-Add, delete, and review entries from the product detail page. Expiry status is color-coded inline.
+Add, edit, use and delete entries from the product detail page. An entry that does not expire is saved with the date `9999-12-31`. Expiry status is color-coded inline.
 
 ### Water tracking
-Water is treated as a first-class product with its own dedicated page and dashboard widget. Batch-level detail (volume, location, expiry) works the same as food.
+Water is a single product with its own page. The first visit asks for a target; after that, batches work the same as food. Days of supply are not calculated.
 
-### Offline detection
-A blocking overlay appears when the backend is unreachable, preventing stale interactions.
+### Working offline
+The app can be installed as a PWA, and opens without a connection once you have logged in on the device.
+
+- Data from the last visit is shown from IndexedDB.
+- Changes are queued on the device, marked as pending, and sent when the server is back.
+- The queue is kept if your login has ended, if the account may not write, or if the server has a problem. The app says what is needed. Logging out keeps it too.
+- A change that the server calls invalid, or whose product is gone, is removed, and the app tells you.
+- If someone else changed the same entry meanwhile, your change wins and the app tells you.
+
+### Theme
+Light or dark, chosen in the menu.
 
 ### Localization
 Swedish (default) and English, switchable at any time. The selected language persists in `localStorage` and affects date formatting throughout the app.
@@ -40,19 +55,22 @@ Swedish (default) and English, switchable at any time. The selected language per
 | Vite 7 | Dev server & build |
 | React Router v7 | Client-side routing |
 | TanStack Query v5 | Server-state & caching |
-| Axios | HTTP client (`baseURL: /api`) |
+| Axios | HTTP client |
+| Dexie | IndexedDB: cached data and queued changes |
+| vite-plugin-pwa | Service worker and install support |
 | Tailwind CSS v4 | Styling (via `@tailwindcss/vite`) |
 | i18next + react-i18next | Translations |
 
 ## Development
 
-Requires the backend running on `http://localhost:8080`. Vite proxies `/api` → `http://localhost:8080` (strips the prefix).
+Requires the backend running on `http://localhost:8080`. Vite proxies `/api` → `http://localhost:8080` (strips the prefix). Log in with `admin` / `admin` or `user` / `user`.
 
 ```bash
 npm install
 npm run dev       # dev server at http://localhost:5173
 npm run build     # type-check + production build → dist/
 npm run lint      # ESLint
+npm test          # Vitest, watch mode (add -- --run for a single run)
 npm run preview   # serve the production build locally
 ```
 
@@ -60,13 +78,13 @@ npm run preview   # serve the production build locally
 
 | Path | Page |
 |------|------|
-| `/` | Dashboard (alerts + water widget) |
+| `/` | Dashboard |
 | `/food` | Food product list with category filter |
-| `/food/new` | Create food product |
+| `/food/new` | Create food product (admin) |
 | `/food/:id` | Product detail — stock batches, add/delete entries |
-| `/food/:id/edit` | Edit food product |
+| `/food/:id/edit` | Edit food product (admin) |
 | `/water` | Water detail page (singleton product) |
-| `/water/edit` | Edit water product |
+| `/water/edit` | Edit water product (admin) |
 
 ## Docker
 
@@ -90,6 +108,8 @@ helm upgrade --install prepper-frontend ./helm/prepper-frontend \
 ```
 
 nginx is configured via a Helm ConfigMap that templates `backend.url` into the reverse proxy. The fallback `nginx.conf` (used in plain Docker) proxies to `localhost:8080`.
+
+If the app is served under a path, set `basePath` (for example `/prepper/`) and have the ingress strip it. The login cookie is limited to that path. The ingress must pass on `Host` and set `X-Forwarded-Proto`, or the backend rejects every change with a `403`.
 
 Ingress is disabled by default:
 

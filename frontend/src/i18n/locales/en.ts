@@ -9,6 +9,18 @@ const en = {
     theme: 'Theme',
     theme_light: 'Light',
     theme_dark: 'Dark',
+    logged_in_as: 'Logged in as {{name}}',
+    read_only: 'read-only',
+    log_out: 'Log out',
+  },
+  login: {
+    title: 'Log in to Prepper',
+    username: 'Username',
+    password: 'Password',
+    submit: 'Log in',
+    pending: 'Logging in…',
+    wrong_credentials: 'Wrong username or password',
+    unreachable: 'The server cannot be reached. Try again soon.',
   },
   common: {
     loading: 'Loading…',
@@ -189,6 +201,8 @@ const en = {
     cta: 'Go to dashboard →',
   },
   errors: {
+    auth_required: 'Your session has ended — log in again',
+    forbidden: 'The server refused to save this. You may need to log in as admin.',
     not_found: 'Not found',
     client_error: 'Client error — please check your input',
     something_went_wrong: 'Something went wrong',
@@ -211,6 +225,12 @@ const en = {
     conflict_one: 'Sync conflict — your changes were saved over a newer version',
     conflict_other: '{{count}} sync conflicts — your changes were saved over newer versions',
     conflict: 'Sync conflict — your changes were saved over a newer version',
+    rejected_one: 'One change made offline was rejected by the server and has been removed. Check your stock.',
+    rejected_other: '{{count}} changes made offline were rejected by the server and have been removed. Check your stock.',
+    rejected: '{{count}} changes made offline were rejected by the server and have been removed. Check your stock.',
+    forbidden_one: 'One change is not saved yet: the server refused it. It is kept on this device. You may need to log in as admin.',
+    forbidden_other: '{{count}} changes are not saved yet: the server refused them. They are kept on this device. You may need to log in as admin.',
+    forbidden: '{{count}} changes are not saved yet: the server refused them. They are kept on this device. You may need to log in as admin.',
   },
 } as const
 

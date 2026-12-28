@@ -7,6 +7,7 @@ import type { StockEntry, StockEntryPayload } from '../types'
 import { useUndoStockDelete } from '../hooks/useUndoStockDelete'
 import { usePendingOps } from '../hooks/usePendingOps'
 import { useSync } from '../context/useSync'
+import { useCanWrite } from '../context/useAuth'
 import StockEntryRow from '../components/stock/StockEntryRow'
 import { formatNumber } from '../components/stock/unitStep'
 import StockEntryForm from '../components/stock/StockEntryForm'
@@ -64,6 +65,7 @@ export default function FoodDetailPage({ forceId }: Props) {
   const { data: product, isLoading: pLoading, isError: pError } = useProduct(productId)
   const { data: stock = [], isLoading: sLoading } = useProductStock(productId)
 
+  const canWrite = useCanWrite()
   const deleteProduct = useDeleteProduct()
   const addStock = useAddStockEntry(productId)
   const patchStock = usePatchStock()
@@ -173,6 +175,7 @@ export default function FoodDetailPage({ forceId }: Props) {
               <p className="text-gray-600 dark:text-gray-300 text-sm mt-2">{product.notes}</p>
             )}
           </div>
+          {canWrite && (
           <div className="flex items-center gap-1 ml-2 shrink-0">
             <Link
               to={`/food/${productId}/edit`}
@@ -189,6 +192,7 @@ export default function FoodDetailPage({ forceId }: Props) {
               <TrashIcon />
             </button>
           </div>
+          )}
         </div>
 
         <div className="mt-4 flex items-center gap-3">
@@ -236,7 +240,7 @@ export default function FoodDetailPage({ forceId }: Props) {
               count={group.count}
               onPatch={handlePatch}
               onDelete={handleDeleteEntry}
-              onEdit={() => setEditingGroup(group)}
+              onEdit={canWrite ? () => setEditingGroup(group) : undefined}
               onDiscard={groupIsPending ? () => Promise.all(group.entries.map((e) => discard(e.id))) : undefined}
               isMutating={patchStock.isPending || deleteStock.isPending || updateStock.isPending || !!deletedEntry}
               deleteOnUse={group.count > 1}
@@ -285,7 +289,7 @@ export default function FoodDetailPage({ forceId }: Props) {
       )}
 
       {/* FAB */}
-      {!showAddStock && !editingGroup && (
+      {canWrite && !showAddStock && !editingGroup && (
         <button
           onClick={() => setShowAddStock(true)}
           aria-label={t('products.add_stock_button')}

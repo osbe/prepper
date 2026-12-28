@@ -4,12 +4,16 @@ import { useTranslation } from 'react-i18next'
 import { setLanguage } from '../../i18n'
 import { useOnlineStatus } from '../../hooks/useOnlineStatus'
 import { useTheme } from '../../context/useTheme'
+import { useAuth } from '../../context/useAuth'
+import { useBackendStatus } from '../../context/useBackendStatus'
 import SyncStatusBadge from './SyncStatusBadge'
 
 export default function Navbar() {
   const { t, i18n } = useTranslation()
   const isOnline = useOnlineStatus()
   const { theme, setTheme } = useTheme()
+  const { user, logout } = useAuth()
+  const isBackendOffline = useBackendStatus()
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
@@ -148,6 +152,24 @@ export default function Navbar() {
                         {t('nav.theme_dark')}
                       </button>
                     </div>
+                  </div>
+
+                  <div className="my-1.5 border-t border-gray-100 dark:border-gray-700" />
+
+                  {/* Account section */}
+                  <div className="px-3 py-1.5">
+                    <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">
+                      {t('nav.logged_in_as', { name: user?.username ?? '' })}
+                      {user && !user.canWrite && ` (${t('nav.read_only')})`}
+                    </p>
+                    {/* The session cookie can only be removed by the server */}
+                    <button
+                      onClick={() => void logout()}
+                      disabled={isBackendOffline}
+                      className="w-full py-1.5 rounded-md text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 transition-colors"
+                    >
+                      {t('nav.log_out')}
+                    </button>
                   </div>
 
                   <div className="my-1.5 border-t border-gray-100 dark:border-gray-700" />

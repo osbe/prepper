@@ -9,6 +9,18 @@ const sv = {
     theme: 'Tema',
     theme_light: 'Ljust',
     theme_dark: 'Mörkt',
+    logged_in_as: 'Inloggad som {{name}}',
+    read_only: 'bara läsa',
+    log_out: 'Logga ut',
+  },
+  login: {
+    title: 'Logga in i Prepper',
+    username: 'Användarnamn',
+    password: 'Lösenord',
+    submit: 'Logga in',
+    pending: 'Loggar in…',
+    wrong_credentials: 'Fel användarnamn eller lösenord',
+    unreachable: 'Servern kan inte nås. Försök igen om en stund.',
   },
   common: {
     loading: 'Laddar…',
@@ -189,6 +201,8 @@ const sv = {
     cta: 'Gå till översikten →',
   },
   errors: {
+    auth_required: 'Din inloggning har gått ut — logga in igen',
+    forbidden: 'Servern nekade att spara. Du kan behöva logga in som admin.',
     not_found: 'Hittades inte',
     client_error: 'Klientfel — kontrollera dina uppgifter',
     something_went_wrong: 'Något gick fel',
@@ -211,6 +225,12 @@ const sv = {
     conflict_one: 'Synkkonflikt — dina ändringar sparades över en nyare version',
     conflict_other: '{{count}} synkkonflikter — dina ändringar sparades över nyare versioner',
     conflict: 'Synkkonflikt — dina ändringar sparades över en nyare version',
+    rejected_one: 'En ändring som gjordes offline avvisades av servern och har tagits bort. Kontrollera ditt lager.',
+    rejected_other: '{{count}} ändringar som gjordes offline avvisades av servern och har tagits bort. Kontrollera ditt lager.',
+    rejected: '{{count}} ändringar som gjordes offline avvisades av servern och har tagits bort. Kontrollera ditt lager.',
+    forbidden_one: 'En ändring är inte sparad än: servern nekade den. Den finns kvar på den här enheten. Du kan behöva logga in som admin.',
+    forbidden_other: '{{count}} ändringar är inte sparade än: servern nekade dem. De finns kvar på den här enheten. Du kan behöva logga in som admin.',
+    forbidden: '{{count}} ändringar är inte sparade än: servern nekade dem. De finns kvar på den här enheten. Du kan behöva logga in som admin.',
   },
 } as const
 

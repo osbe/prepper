@@ -5,6 +5,7 @@ import { useProduct, useProductStock, useDeleteProduct, useAddStockEntry } from 
 import { usePatchStock, useDeleteStock } from '../hooks/useStock'
 import { useUndoStockDelete } from '../hooks/useUndoStockDelete'
 import { usePendingOps } from '../hooks/usePendingOps'
+import { useCanWrite } from '../context/useAuth'
 import StockEntryRow from '../components/stock/StockEntryRow'
 import { formatNumber } from '../components/stock/unitStep'
 import WaterStockEntryForm from '../components/stock/WaterStockEntryForm'
@@ -26,6 +27,7 @@ export default function WaterDetailPage({ forceId }: Props) {
   const { data: product, isLoading: pLoading, error: pError } = useProduct(productId)
   const { data: stock = [], isLoading: sLoading } = useProductStock(productId)
 
+  const canWrite = useCanWrite()
   const deleteProduct = useDeleteProduct()
   const addStock = useAddStockEntry(productId)
   const patchStock = usePatchStock()
@@ -102,6 +104,7 @@ export default function WaterDetailPage({ forceId }: Props) {
               <p className="text-gray-600 dark:text-gray-300 text-sm mt-2">{product.notes}</p>
             )}
           </div>
+          {canWrite && (
           <div className="flex items-center gap-1 ml-2 shrink-0">
             <Link
               to={`/water/edit`}
@@ -118,6 +121,7 @@ export default function WaterDetailPage({ forceId }: Props) {
               <TrashIcon />
             </button>
           </div>
+          )}
         </div>
 
         <div className="mt-4 flex items-center gap-3">
@@ -194,7 +198,7 @@ export default function WaterDetailPage({ forceId }: Props) {
       )}
 
       {/* FAB */}
-      {!showAddStock && (
+      {canWrite && !showAddStock && (
         <button
           onClick={() => setShowAddStock(true)}
           aria-label={t('products.add_stock_button')}

@@ -1,9 +1,10 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
 import { liveQuery } from 'dexie'
-import { NotFoundError, ClientError } from '../api/client'
+import { NotFoundError, ClientError, ForbiddenError } from '../api/client'
 import { SyncContext } from './SyncContext'
 import type { ConflictInfo, SyncStatus } from './SyncContext'
+import { useAuth } from './useAuth'
 import { useBackendStatus } from './useBackendStatus'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
 import { db, syncingOpIds } from '../offline/db'
@@ -16,12 +17,15 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
   const qc = useQueryClient()
   const isOnline = useOnlineStatus()
   const isBackendOffline = useBackendStatus()
+  const { user } = useAuth()
 
   const [pendingCount, setPendingCount] = useState(0)
   const [isSyncing, setIsSyncing] = useState(false)
   const [justSynced, setJustSynced] = useState(false)
   const [isPrefetching, setIsPrefetching] = useState(false)
   const [conflicts, setConflicts] = useState<ConflictInfo[]>([])
+  const [rejectedCount, setRejectedCount] = useState(0)
+  const [isForbidden, setIsForbidden] = useState(false)
   const [resolvedProductIds, setResolvedProductIds] = useState<Map<number, number>>(new Map())
   const syncInProgress = useRef(false)
 
@@ -56,15 +60,20 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
   }, [])
 
   const sync = useCallback(async () => {
-    if (syncInProgress.current) return
-    const count = await db.pendingOps.count()
-    if (count === 0) return
-
+    // Set before the first await, or two calls at once would both send every edit
+    if (syncInProgress.current || user === null) return
     syncInProgress.current = true
-    setIsSyncing(true)
-    setJustSynced(false)
 
     try {
+      if ((await db.pendingOps.count()) === 0) return
+      if (!user.canWrite) {
+        setIsForbidden(true)
+        return
+      }
+      setIsSyncing(true)
+      setJustSynced(false)
+      setIsForbidden(false)
+
       const ops = await db.pendingOps.orderBy('createdAt').toArray()
       // Maps temp stock entry IDs (negative ints) to real server IDs
       const tempIdMap = new Map<number, number>()
@@ -74,8 +83,10 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
 
       let aborted = false
       for (const op of ops) {
-        const ok = await processSingleOp(op, tempIdMap, tempProductIdMap, newConflicts, qc)
-        if (!ok) { aborted = true; break }
+        const result = await processSingleOp(op, tempIdMap, tempProductIdMap, newConflicts, qc)
+        if (result === 'rejected') setRejectedCount((n) => n + 1)
+        if (result === 'forbidden') setIsForbidden(true)
+        if (result === 'forbidden' || result === 'retry') { aborted = true; break }
       }
 
       if (!aborted) {
@@ -97,7 +108,7 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
       syncInProgress.current = false
       setIsSyncing(false)
     }
-  }, [qc])
+  }, [qc, user])
 
   // Auto-sync when network or backend availability changes
   const prevIsOnline = useRef(isOnline)
@@ -119,6 +130,14 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
     }
   }, [isOnline, isBackendOffline])
 
+  // Also sync after a login, and at startup if edits were left from last time
+  const username = user?.username
+  useEffect(() => {
+    if (username !== undefined) void syncRef.current()
+  }, [username])
+
+  const clearRejected = useCallback(() => setRejectedCount(0), [])
+  const clearForbidden = useCallback(() => setIsForbidden(false), [])
   const clearConflicts = useCallback(() => setConflicts([]), [])
 
   return (
@@ -130,6 +149,10 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
       sync,
       conflicts,
       clearConflicts,
+      rejectedCount,
+      clearRejected,
+      isForbidden,
+      clearForbidden,
       resolvedProductIds,
     }}>
       {children}
@@ -137,13 +160,15 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
   )
 }
 
+type OpResult = 'done' | 'rejected' | 'forbidden' | 'retry'
+
 async function processSingleOp(
   op: PendingOp,
   tempIdMap: Map<number, number>,
   tempProductIdMap: Map<number, number>,
   conflicts: ConflictInfo[],
   qc: ReturnType<typeof useQueryClient>,
-): Promise<boolean> {
+): Promise<OpResult> {
   // Resolve temp product IDs mapped by earlier CREATE_PRODUCT ops in this sync session
   const resolvedProductId = tempProductIdMap.get(op.productId) ?? op.productId
   // Resolve temp stock entry IDs mapped by earlier ADD ops in this sync session
@@ -208,7 +233,8 @@ async function processSingleOp(
         tempIdMap.set(op.tempId, result.id)
 
         // Find dependent ops and update their entryId from tempId to the new result.id
-        const dependentOps = await db.pendingOps.where('entryId').equals(op.tempId).toArray()
+        // (entryId has no index, so where() would throw here, after the server has saved the entry)
+        const dependentOps = await db.pendingOps.filter((dop) => dop.entryId === op.tempId).toArray()
         for (const dop of dependentOps) {
           await db.pendingOps.update(dop.id!, { entryId: result.id })
         }
@@ -227,23 +253,25 @@ async function processSingleOp(
       await deleteStockEntry(resolvedEntryId!)
     }
     await db.pendingOps.delete(op.id!)
-    return true
+    return 'done'
   } catch (e) {
     // 404 means the target resource is gone and the op can never succeed — discard it
     if (e instanceof NotFoundError) {
       await db.pendingOps.delete(op.id!)
       console.warn('[SyncProvider] op discarded (resource not found)', op)
-      return true
+      // Deleting what is already gone is not worth a warning
+      return op.type === 'DELETE' || op.type === 'DELETE_PRODUCT' ? 'done' : 'rejected'
     }
     // Permanent client error (bad data): discard the op so it doesn't block the queue forever
     if (e instanceof ClientError) {
       await db.pendingOps.delete(op.id!)
       console.error('[SyncProvider] op discarded (bad request, data invalid)', op)
-      return true
+      return 'rejected'
     }
-    // Transient error: leave the op in the queue so it can be retried on the next sync
+    if (e instanceof ForbiddenError) return 'forbidden'
+    // Not logged in, or a transient error: leave the op in the queue so it can be retried on the next sync
     console.error('[SyncProvider] op failed, will retry on next sync', op)
-    return false
+    return 'retry'
   } finally {
     if (op.id !== undefined) syncingOpIds.delete(op.id)
   }

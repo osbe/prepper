@@ -22,7 +22,31 @@ export class ClientError extends Error {
   }
 }
 
+/** 401: not logged in, or the session has ended. */
+export class AuthRequiredError extends Error {
+  constructor() {
+    super(i18n.t('errors.auth_required'))
+    this.name = 'AuthRequiredError'
+  }
+}
+
+/** 403: logged in, but the server refuses the request. */
+export class ForbiddenError extends Error {
+  constructor() {
+    super(i18n.t('errors.forbidden'))
+    this.name = 'ForbiddenError'
+  }
+}
+
+let onAuthRequired: () => void = () => {}
+
+/** Registers what to do when the server answers 401 to any request but a login. */
+export function setAuthRequiredHandler(handler: () => void) {
+  onAuthRequired = handler
+}
+
 const base = document.querySelector('base')?.getAttribute('href') ?? '/'
+export const LOGIN_URL = '/login'
 const client = axios.create({ baseURL: `${base}api` })
 
 client.interceptors.response.use(
@@ -33,7 +57,15 @@ client.interceptors.response.use(
       if (status === 404) {
         return Promise.reject(new NotFoundError())
       }
-      if (status && status >= 400 && status < 500) {
+      if (status === 401) {
+        if (error.config?.url !== LOGIN_URL) onAuthRequired()
+        return Promise.reject(new AuthRequiredError())
+      }
+      if (status === 403) {
+        return Promise.reject(new ForbiddenError())
+      }
+      // 408 and 429 say "try again later", not that the request was wrong
+      if (status && status >= 400 && status < 500 && status !== 408 && status !== 429) {
         return Promise.reject(new ClientError())
       }
     }

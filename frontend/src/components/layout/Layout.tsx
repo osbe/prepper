@@ -13,7 +13,9 @@ import type { Product } from '../../types'
 export default function Layout() {
   const { t } = useTranslation()
   const qc = useQueryClient()
-  const { setPrefetching, conflicts, clearConflicts } = useSync()
+  const {
+    setPrefetching, conflicts, clearConflicts, rejectedCount, clearRejected, isForbidden, clearForbidden, pendingCount,
+  } = useSync()
 
   useEffect(() => {
     setPrefetching(true)
@@ -61,6 +63,24 @@ export default function Layout() {
           onAction={clearConflicts}
           onDismiss={clearConflicts}
           duration={8000}
+        />
+      )}
+      {rejectedCount > 0 && (
+        <Toast
+          message={t('sync.rejected', { count: rejectedCount })}
+          actionLabel={t('common.confirm')}
+          onAction={clearRejected}
+          onDismiss={clearRejected}
+          duration={30_000}
+        />
+      )}
+      {isForbidden && (
+        <Toast
+          message={t('sync.forbidden', { count: pendingCount })}
+          actionLabel={t('common.confirm')}
+          onAction={clearForbidden}
+          onDismiss={clearForbidden}
+          duration={30_000}
         />
       )}
     </div>

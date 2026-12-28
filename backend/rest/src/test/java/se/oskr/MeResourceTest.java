@@ -15,6 +15,7 @@ class MeResourceTest {
   void adminSeesBothRolesAndCanWrite() {
     given()
         .auth()
+        .preemptive()
         .basic("admin", "admin")
         .when()
         .get("/me")
@@ -30,6 +31,7 @@ class MeResourceTest {
   void userSeesOnlyReadRoleAndCannotWrite() {
     given()
         .auth()
+        .preemptive()
         .basic("user", "user")
         .when()
         .get("/me")
@@ -47,6 +49,13 @@ class MeResourceTest {
 
   @Test
   void wrongPasswordIsRejected() {
-    given().auth().basic("admin", "not-the-password").when().get("/me").then().statusCode(401);
+    given()
+        .auth()
+        .preemptive()
+        .basic("admin", "not-the-password")
+        .when()
+        .get("/me")
+        .then()
+        .statusCode(401);
   }
 }

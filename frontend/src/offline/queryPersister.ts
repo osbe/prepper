@@ -3,6 +3,7 @@ import { queryClient } from '../queryClient'
 import { db } from './db'
 
 const KEY = 'tq'
+const API_CACHE = 'api-cache' // the service worker's cache, named in vite.config.ts
 const MAX_AGE = 7 * 24 * 60 * 60 * 1000 // 7 days
 
 export async function saveQueryCache(): Promise<void> {
@@ -19,4 +20,10 @@ export async function restoreQueryCache(): Promise<void> {
     return
   }
   hydrate(queryClient, snap.state as DehydratedState)
+}
+
+/** Removes everything read from the server. Pending ops are left alone. */
+export async function clearQueryCache(): Promise<void> {
+  await db.queryCache.clear()
+  if ('caches' in window) await caches.delete(API_CACHE)
 }

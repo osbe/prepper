@@ -22,8 +22,22 @@ servers:
         default: prepper-backend.example.com
 security:
   - basicAuth: []
+  - sessionCookie: []
 
 paths:
+  /logout:
+    post:
+      summary: End the session started by POST /login
+      description: >
+        Expires the session cookie. Succeeds without a session too. Clients that use HTTP
+        Basic have no session and never need this.
+      operationId: logout
+      tags:
+        - Auth
+      security: []
+      responses:
+        "204":
+          description: Logged out
   /me:
     get:
       summary: Get the currently authenticated user and their roles
@@ -358,6 +372,15 @@ components:
       description: >
         HTTP Basic Auth against users stored in the database. Role `user` may call the
         read-only GET endpoints; role `admin` may call everything, including all writes.
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: prepper-session
+      description: >
+        For the web app. Send `j_username` and `j_password` as a form to `POST /login`,
+        which answers `200` with this HttpOnly cookie, or `401`. Quarkus handles that
+        request itself, so it is not among the paths here. The session lasts 30 days
+        from its last use.
   responses:
     BadRequest:
       description: >
@@ -376,8 +399,9 @@ components:
             example: 'No enum constant se.oskr.model.Category.NOT_A_CATEGORY'
     Unauthorized:
       description: >
-        Missing or invalid HTTP Basic credentials. The body is empty; the response
-        carries a `WWW-Authenticate: Basic` header.
+        Missing or invalid credentials, or an ended session. The body is empty, and there
+        is no `WWW-Authenticate` header, so send Basic credentials without waiting to be
+        asked for them.
     Forbidden:
       description: >
         Authenticated, but the user lacks the role this operation requires. Writes
