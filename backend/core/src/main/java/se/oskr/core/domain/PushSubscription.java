@@ -23,4 +23,8 @@ public class PushSubscription extends PanacheEntityBase {
 
   @Column(nullable = false, length = 2)
   public String language;
+
+  /** Who was logged in when the reminders were turned on. */
+  @Column(name = "user_id", nullable = false)
+  public Long userId;
 }

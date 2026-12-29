@@ -4,13 +4,13 @@ import jakarta.ws.rs.core.MediaType;
 import jakarta.ws.rs.core.Response;
 import jakarta.ws.rs.ext.ExceptionMapper;
 import jakarta.ws.rs.ext.Provider;
-import se.oskr.core.service.PlaceService.PlaceConflictException;
+import se.oskr.core.service.ConflictException;
 
 @Provider
-public class PlaceConflictExceptionMapper implements ExceptionMapper<PlaceConflictException> {
+public class ConflictExceptionMapper implements ExceptionMapper<ConflictException> {
 
   @Override
-  public Response toResponse(PlaceConflictException e) {
+  public Response toResponse(ConflictException e) {
     return Response.status(Response.Status.CONFLICT)
         .type(MediaType.TEXT_PLAIN)
         .entity(e.getMessage())

@@ -1,23 +1,14 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useQueryClient } from '@tanstack/react-query'
-import { getMe, login as postLogin, logout as postLogout } from '../api/auth'
+import { getMe, login as postLogin, logout as postLogout, logoutEverywhere } from '../api/auth'
 import type { CurrentUser } from '../api/auth'
 import { AuthRequiredError, setAuthRequiredHandler } from '../api/client'
 import LoginPage from '../pages/LoginPage'
+import { turnOffPush } from '../push/push'
 import { clearQueryCache } from '../offline/queryPersister'
-import { AuthContext } from './AuthContext'
+import { AuthContext, type AuthContextValue } from './AuthContext'
+import { loadUser, saveUser } from './lastUser'
 import { useBackendStatus } from './useBackendStatus'
-
-const STORAGE_KEY = 'prepper-user'
-
-/** The last known user, so the app opens offline. The session itself is an HttpOnly cookie. */
-function loadUser(): CurrentUser | null {
-  try {
-    return JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null') as CurrentUser | null
-  } catch {
-    return null
-  }
-}
 
 export function AuthProvider({ children }: { children: React.ReactNode }) {
   const qc = useQueryClient()
@@ -29,12 +20,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const [showApp, setShowApp] = useState(user !== null)
 
   const setUser = useCallback((next: CurrentUser | null) => {
-    if (next) {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(next))
-      setShowApp(true)
-    } else {
-      localStorage.removeItem(STORAGE_KEY)
-    }
+    saveUser(next)
+    if (next) setShowApp(true)
     setUserState(next)
   }, [])
 
@@ -66,7 +53,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   }
 
   // Edits that have not been synced are kept: they belong to the household, not the login
-  const logout = useCallback(async () => {
+  const logout = useCallback<AuthContextValue['logout']>(async ({ everywhere } = { everywhere: false }) => {
+    // While there still is a login to do it with. It must not keep anyone from logging out.
+    await turnOffPush().catch((e: unknown) => console.warn('[AuthProvider] could not turn off reminders', e))
+    if (everywhere) await logoutEverywhere()
     await postLogout()
     setShowApp(false)
     setUser(null)

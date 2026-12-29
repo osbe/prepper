@@ -8,6 +8,7 @@ import type { PendingOp } from '../../offline/db'
 
 vi.mock('./Navbar', () => ({ default: () => null }))
 vi.mock('./BottomTabBar', () => ({ default: () => null }))
+vi.mock('../../context/useAuth', () => ({ useAuth: () => ({ user: { username: 'test' } }) }))
 vi.mock('../../context/useSync', () => ({
   useSync: () => ({ setPrefetching: vi.fn(), conflicts: [], clearConflicts: vi.fn() }),
 }))

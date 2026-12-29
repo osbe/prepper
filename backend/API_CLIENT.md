@@ -11,14 +11,11 @@ and what the API deliberately does not do.
 
 Read this first. It rules out a lot of app designs.
 
-- **Two shared accounts, not user accounts.** `admin` and `user` are seeded at startup from
-  `APP_ADMIN_PASSWORD` / `APP_USER_PASSWORD`. There is no registration, no password-change
-  endpoint, and no password reset.
-- **`Startup.java` deletes and recreates both users on every application restart.** Rotating a
-  password means changing the env var and restarting. A client holding old credentials simply
-  starts getting `401`.
-- **Nothing is scoped per user.** Every authenticated caller sees the same single inventory. Do
-  not build user profiles, per-user lists, or sharing features — there is no data model for them.
+- **Personal accounts, one shared household.** Someone who manages people adds a person and gets an
+  invite, with which that person chooses a password. The built-in `admin` is a spare key whose
+  password is set on the server. There is no open registration and no email.
+- **Nothing in the inventory is scoped per person.** Every authenticated caller sees the same
+  supplies, and the server does not store who changed what.
 - This is a single-household tool. Expect tens to hundreds of products, not thousands.
 
 ## 2. Reaching the server
@@ -65,7 +62,7 @@ once against `GET /me`, and store them for reuse.
 GET /me
 Authorization: Basic ...
 
-200 → {"username": "admin", "roles": ["admin", "user"], "canWrite": true}
+200 → {"username": "Anna", "roles": ["admin", "user"], "canWrite": true, "canManage": false, "isBuiltIn": false}
 401 → credentials are wrong
 ```
 
@@ -74,15 +71,32 @@ inventory data. Use it for the login screen and for a "test connection" action i
 
 ### Role gating
 
-- `user` — the read-only `GET` endpoints.
-- `admin` — everything, including all writes. The seeded `admin` holds both roles.
+| A person's `access` | `roles` | May |
+|---|---|---|
+| `READ` | `user` | Read |
+| `WRITE` | `user`, `admin` | Also change the supplies |
+| `MANAGE` | `user`, `admin`, `manager` | Also add and remove people |
 
-**Gate write UI on `canWrite` from `GET /me`, never on the username.** The role lives in the
-database `role` column, not in the name, and hiding the "Add product" button because the
-username happens not to be `"admin"` is a bug waiting for the day someone renames an account.
+**Gate write UI on `canWrite` from `GET /me`, and people on `canManage`, never on the username.**
 
-A `user` that attempts a write gets `403` with an empty body. Treat that as a programming error
-in the client — if you gated the UI correctly, it should be unreachable.
+A caller that lacks the role gets `403` with an empty body. Changed access applies at once, so
+this can also happen to a client that gated its UI correctly. Fetch `/me` again then.
+
+### Invites
+
+`POST /accounts` and `POST /accounts/{id}/invite` answer with a token that is shown only once. It
+works once, for 3 days, and a new one replaces it. `POST /invites/find` says who it is for, and
+`POST /invites/accept` sets the password (10 characters to 72 bytes). Neither needs a login. The
+web app puts the token after the `#` in a link, so that it does not end up in access logs.
+
+Usernames are compared without regard to case, and cannot contain a colon.
+
+### Too many wrong passwords
+
+After 10 wrong passwords in 15 minutes from one address, every request with a password from there
+gets `429`, also with the right one. `Retry-After` says how many seconds to wait. Sessions are not
+affected. **Never resend credentials that got a `401`**, or a client locks out everyone behind the
+same router.
 
 ### Storing credentials
 
@@ -105,16 +119,17 @@ j_username=admin&j_password=...
 
 200 → Set-Cookie: prepper-session=...; HttpOnly; SameSite=Strict; Secure
 401 → credentials are wrong
+429 → too many wrong passwords
 
 POST /logout
 204 → the cookie is expired
 ```
 
 - The session lasts 30 days from its last use. `Secure` is set when the request came over HTTPS.
-- The user is looked up on every request, so a changed role applies at once.
-- Logging out removes the cookie from that browser. The server keeps no list of sessions, so a
-  copied cookie stays valid until it runs out or the key changes. Changing a password under Helm
-  also changes the key, which logs everyone out.
+- The user is looked up on every request, so changed access applies at once.
+- Logging out removes the cookie from that browser. `POST /me/logout-everywhere`, a new password,
+  and removing the person end all of that person's sessions on the server, and the reminders to
+  their phones. Changing the admin or database password under Helm logs everyone out.
 - `SameSite=Strict` means the page and the API must share a site. The web app reaches the API
   through its own origin, at `/api`.
 
@@ -206,6 +221,15 @@ display strings. The backend never returns human-readable labels.
 | Method | Path | Role | Notes |
 |---|---|---|---|
 | `GET` | `/me` | user | Current user and roles |
+| `PUT` | `/me/password` | user | `204`. `403` if the current one is wrong. Ends this session too, so log in again |
+| `POST` | `/me/logout-everywhere` | user | `204`. Ends this session too |
+| `POST` | `/invites/find` | none | `{"token": "..."}`. Who the invite is for, or `404` |
+| `POST` | `/invites/accept` | none | `204`. `token` and `password` |
+| `GET` | `/accounts` | manager | By name |
+| `POST` | `/accounts` | manager | `username` and `access`. Answers with an invite. `409` if the name is taken |
+| `PUT` | `/accounts/{id}/access` | manager | `{"access": "READ"}` |
+| `POST` | `/accounts/{id}/invite` | manager | A new invite, for a forgotten password |
+| `DELETE` | `/accounts/{id}` | manager | `204`. Logs the person out everywhere |
 | `GET` | `/household` | user | `404` until it is set up |
 | `PUT` | `/household` | admin | Sets up or changes it. Recalculates targets |
 | `GET` | `/products` | user | Optional `?category=`. Returns everything, unpaginated, oldest first |
@@ -366,9 +390,10 @@ The 255-character limits are not arbitrary: the underlying columns are `varchar(
 |---|---|---|
 | `400` | Validation failure or unparseable value | Two shapes, see below |
 | `401` | Missing or invalid credentials, or an ended session | Empty |
-| `403` | Authenticated but lacking the role (a `user` attempting a write) | Empty |
+| `403` | Authenticated but lacking the role, or a wrong current password when changing it | Empty |
 | `404` | No such id, or no such parent product | Empty |
-| `409` | The place name is taken, the place is not empty, or a box would stand in a box | `text/plain`, in English |
+| `409` | The place name is taken, the place is not empty, or a box would stand in a box. A person's name is taken, or the built-in `admin` would change | `text/plain`, in English |
+| `429` | Too many wrong passwords from this address | Empty, with `Retry-After` |
 
 `401`, `403` and `404` have empty bodies. Do not try to parse them; map the status code to a
 message yourself.
@@ -485,7 +510,7 @@ openapi-generator generate -i rest/src/main/resources/openapi.yaml -g swift5 -o 
 openapi-generator generate -i rest/src/main/resources/openapi.yaml -g typescript-fetch -o ./api
 ```
 
-Client generators group operations by **tag**, so you get `ProductsApi`, `StockApi`, `HouseholdApi` and `AuthApi`
+Client generators group operations by **tag**, so you get `ProductsApi`, `StockApi`, `HouseholdApi`, `AccountsApi` and `AuthApi`
 classes. (The server-side `jaxrs-spec` generator used by this repo groups by path segment
 instead, which is why the generated server interface for `/me` is `MeApi` — see
 [CLAUDE.md](CLAUDE.md).)

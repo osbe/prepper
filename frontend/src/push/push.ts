@@ -50,6 +50,7 @@ export async function turnOnPush(language: string): Promise<PushState> {
 }
 
 export async function turnOffPush(): Promise<PushState> {
+  if (!isSupported()) return 'unsupported'
   const sub = await subscription()
   if (sub) {
     await unsubscribeFromPush(sub.endpoint)
@@ -63,7 +64,7 @@ export async function testPush() {
   if (sub) await sendTestPush(sub.endpoint)
 }
 
-/** At every start: the language may have changed, or the browser may have given out a new address. */
+/** At every start and login: the server forgets a phone that is logged out from elsewhere, the language may have changed, or the browser may have given out a new address. */
 export async function refreshPush(language: string) {
   if (!isSupported()) return
   const sub = await subscription()

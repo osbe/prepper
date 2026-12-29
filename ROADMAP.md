@@ -17,6 +17,6 @@ The **mobile app** (`mobile/`) is on hold: security updates only. It has no test
 
 ## Not planned
 
-- Personal accounts, or more than one household
+- More than one household, or a log of who changed what
 - App store versions
 - Prices and purchase history

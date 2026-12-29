@@ -4,9 +4,12 @@ import { useTranslation } from 'react-i18next'
 import { setLanguage } from '../../i18n'
 import { useOnlineStatus } from '../../hooks/useOnlineStatus'
 import { useTheme } from '../../context/useTheme'
-import { useAuth, useCanWrite } from '../../context/useAuth'
+import { useAuth, useCanManage, useCanWrite } from '../../context/useAuth'
 import { useBackendStatus } from '../../context/useBackendStatus'
 import SyncStatusBadge from './SyncStatusBadge'
+
+const menuLinkClass =
+  'flex items-center justify-center w-full min-h-11 rounded-md text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 transition-colors'
 
 export default function Navbar() {
   const { t, i18n } = useTranslation()
@@ -14,6 +17,7 @@ export default function Navbar() {
   const { theme, setTheme } = useTheme()
   const { user, logout } = useAuth()
   const canWrite = useCanWrite()
+  const canManage = useCanManage()
   const isBackendOffline = useBackendStatus()
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -171,11 +175,19 @@ export default function Navbar() {
                       {t('nav.logged_in_as', { name: user?.username ?? '' })}
                       {user && !user.canWrite && ` (${t('nav.read_only')})`}
                     </p>
+                    <NavLink to="/account" className={menuLinkClass} onClick={() => setMenuOpen(false)}>
+                      {t('account.title')}
+                    </NavLink>
+                    {canManage && (
+                      <NavLink to="/people" className={menuLinkClass} onClick={() => setMenuOpen(false)}>
+                        {t('people.title')}
+                      </NavLink>
+                    )}
                     {/* The session cookie can only be removed by the server */}
                     <button
                       onClick={() => void logout()}
                       disabled={isBackendOffline}
-                      className="w-full py-1.5 rounded-md text-sm font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-gray-700 disabled:opacity-50 transition-colors"
+                      className={`${menuLinkClass} disabled:opacity-50`}
                     >
                       {t('nav.log_out')}
                     </button>

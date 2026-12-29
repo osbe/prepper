@@ -47,7 +47,7 @@ public class PushService {
   }
 
   @Transactional
-  public void subscribe(String endpoint, String p256dh, String auth, String language) {
+  public void subscribe(long userId, String endpoint, String p256dh, String auth, String language) {
     if (!allowedEndpoints.matcher(endpoint).matches()) {
       throw new IllegalArgumentException("Unknown push service");
     }
@@ -63,15 +63,17 @@ public class PushService {
     entityManager
         .createNativeQuery(
             """
-            INSERT INTO pushsubscription (endpoint, p256dh, auth, language)
-            VALUES (:endpoint, :p256dh, :auth, :language)
+            INSERT INTO pushsubscription (endpoint, p256dh, auth, language, user_id)
+            VALUES (:endpoint, :p256dh, :auth, :language, :user)
             ON CONFLICT (endpoint) DO UPDATE
-            SET p256dh = excluded.p256dh, auth = excluded.auth, language = excluded.language\
+            SET p256dh = excluded.p256dh, auth = excluded.auth, language = excluded.language,
+                user_id = excluded.user_id\
             """)
         .setParameter("endpoint", endpoint)
         .setParameter("p256dh", p256dh)
         .setParameter("auth", auth)
         .setParameter("language", language)
+        .setParameter("user", userId)
         .executeUpdate();
   }
 

@@ -58,6 +58,219 @@ paths:
                 $ref: '#/components/schemas/CurrentUser'
         "401":
           $ref: '#/components/responses/Unauthorized'
+  /me/password:
+    put:
+      summary: Change one's own password
+      description: >
+        Ends all logins of the person, also the one used here, so log in again with the new
+        password.
+      operationId: changePassword
+      tags:
+        - Auth
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PasswordChange'
+      responses:
+        "204":
+          description: Changed
+        "403":
+          description: The current password is wrong. The body is empty.
+        "409":
+          description: The password of the built-in `admin` can only be changed on the server
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "429":
+          $ref: '#/components/responses/TooManyAttempts'
+  /me/logout-everywhere:
+    post:
+      summary: End all one's own logins, also this one
+      description: Stops the reminders to those phones too. They come back when one logs in there.
+      operationId: logOutEverywhere
+      tags:
+        - Auth
+      responses:
+        "204":
+          description: Logged out
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+  /invites/find:
+    post:
+      summary: See who an invite is for
+      description: >
+        For the page where an invited person chooses a password. The token is in the body so
+        that it does not end up in access logs.
+      operationId: findInvite
+      tags:
+        - Auth
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteToken'
+      responses:
+        "200":
+          description: The invite works
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/InvitedPerson'
+        "404":
+          description: The invite has been used, has been replaced, or is too old. The body is empty.
+        "400":
+          $ref: '#/components/responses/BadRequest'
+  /invites/accept:
+    post:
+      summary: Choose a password with an invite
+      description: >
+        The invite works once. Ends all earlier logins of the person. Log in afterwards.
+      operationId: acceptInvite
+      tags:
+        - Auth
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/InviteAcceptance'
+      responses:
+        "204":
+          description: The password is set
+        "404":
+          description: The invite has been used, has been replaced, or is too old. The body is empty.
+        "400":
+          $ref: '#/components/responses/BadRequest'
+  /accounts:
+    get:
+      summary: List the people who may use the app, by name
+      operationId: listAccounts
+      tags:
+        - Accounts
+      responses:
+        "200":
+          description: Everyone, including the built-in `admin`
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Account'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+    post:
+      summary: Add a person
+      description: Answers with an invite, with which the person chooses a password.
+      operationId: addAccount
+      tags:
+        - Accounts
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountRequest'
+      responses:
+        "200":
+          description: The new person's invite
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invite'
+        "409":
+          description: The name is taken
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /accounts/{id}:
+    delete:
+      summary: Remove a person
+      description: Ends all logins of the person and the reminders to their phones at once.
+      operationId: removeAccount
+      tags:
+        - Accounts
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        "204":
+          description: Removed
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/BuiltIn'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /accounts/{id}/access:
+    put:
+      summary: Change what a person may do
+      description: Applies at once, without a new login.
+      operationId: setAccountAccess
+      tags:
+        - Accounts
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccessRequest'
+      responses:
+        "200":
+          description: The changed person
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Account'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/BuiltIn'
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /accounts/{id}/invite:
+    post:
+      summary: Make a new invite, such as for a forgotten password
+      description: >
+        Replaces any earlier invite. A password that the person already has works until the
+        new invite is used.
+      operationId: inviteAccount
+      tags:
+        - Accounts
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        "200":
+          description: The invite
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Invite'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/BuiltIn'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
   /household:
     get:
       summary: Get the household that the checklist is for
@@ -770,15 +983,17 @@ components:
       type: http
       scheme: basic
       description: >
-        HTTP Basic Auth against users stored in the database. Role `user` may call the
-        read-only GET endpoints; role `admin` may call everything, including all writes.
+        HTTP Basic Auth with a person's name and password. Role `user` may read, role `admin`
+        may also change the supplies, and role `manager` may also manage people. After 10 wrong
+        passwords in 15 minutes, logins from the same address get `429`.
     sessionCookie:
       type: apiKey
       in: cookie
       name: prepper-session
       description: >
         For the web app. Send `j_username` and `j_password` as a form to `POST /login`,
-        which answers `200` with this HttpOnly cookie, or `401`. Quarkus handles that
+        which answers `200` with this HttpOnly cookie, `401`, or `429` after 10 wrong passwords
+        in 15 minutes. Quarkus handles that
         request itself, so it is not among the paths here. The session lasts 30 days
         from its last use.
   responses:
@@ -805,7 +1020,7 @@ components:
     Forbidden:
       description: >
         Authenticated, but the user lacks the role this operation requires. Writes
-        require the `admin` role. The body is empty.
+        require the `admin` role, and managing people the `manager` role. The body is empty.
     Conflict:
       description: >
         Not possible with the places as they are now: a box in a box, a name that is taken,
@@ -814,6 +1029,16 @@ components:
         text/plain:
           schema:
             type: string
+    BuiltIn:
+      description: The built-in `admin` is set up on the server and cannot be changed here
+      content:
+        text/plain:
+          schema:
+            type: string
+    TooManyAttempts:
+      description: >
+        Too many wrong passwords from this address. `Retry-After` says how many seconds to
+        wait. The body is empty.
     NotFound:
       description: >
         No resource exists with the given id. For the nested stock routes this also
@@ -833,6 +1058,8 @@ components:
         - username
         - roles
         - canWrite
+        - canManage
+        - isBuiltIn
       properties:
         username:
           type: string
@@ -840,7 +1067,8 @@ components:
           type: array
           description: >
             Roles held by this user. `user` grants the read-only GET endpoints; `admin`
-            additionally grants every write. The seeded admin holds both.
+            additionally grants every write to the supplies; `manager` additionally grants
+            `/accounts`. The built-in admin holds all three.
           items:
             type: string
         canWrite:
@@ -848,6 +1076,119 @@ components:
           description: >
             True when `roles` contains `admin`, i.e. when this user may call the write
             endpoints. Provided so clients can gate write UI without string matching.
+        canManage:
+          type: boolean
+          description: True when `roles` contains `manager`
+        isBuiltIn:
+          type: boolean
+          description: True for `admin`, whose password can only be changed on the server
+    Access:
+      type: string
+      description: >
+        What a person may do: only read, also change the supplies, or also manage people
+      enum:
+        - READ
+        - WRITE
+        - MANAGE
+    AccessRequest:
+      type: object
+      required:
+        - access
+      properties:
+        access:
+          $ref: '#/components/schemas/Access'
+    Account:
+      type: object
+      required:
+        - id
+        - username
+        - access
+        - hasPassword
+        - isBuiltIn
+      properties:
+        id:
+          type: integer
+          format: int64
+        username:
+          type: string
+        access:
+          $ref: '#/components/schemas/Access'
+        hasPassword:
+          type: boolean
+          description: False until the person has used the first invite
+        isBuiltIn:
+          type: boolean
+          description: True for `admin`, which cannot be changed or removed
+    AccountRequest:
+      type: object
+      required:
+        - username
+        - access
+      properties:
+        username:
+          type: string
+          minLength: 1
+          maxLength: 50
+          description: >
+            What the person logs in with. Case does not matter, and there must be no colon.
+        access:
+          $ref: '#/components/schemas/Access'
+    Invite:
+      type: object
+      required:
+        - username
+        - token
+        - expiresAt
+      properties:
+        username:
+          type: string
+        token:
+          type: string
+          description: Shown only here. Whoever has it can choose the person's password.
+        expiresAt:
+          type: string
+          format: date-time
+    InviteToken:
+      type: object
+      required:
+        - token
+      properties:
+        token:
+          type: string
+          maxLength: 255
+    InvitedPerson:
+      type: object
+      required:
+        - username
+      properties:
+        username:
+          type: string
+    InviteAcceptance:
+      type: object
+      required:
+        - token
+        - password
+      properties:
+        token:
+          type: string
+          maxLength: 255
+        password:
+          $ref: '#/components/schemas/NewPassword'
+    NewPassword:
+      type: string
+      minLength: 10
+      maxLength: 72
+      description: At most 72 bytes in UTF-8
+    PasswordChange:
+      type: object
+      required:
+        - currentPassword
+        - newPassword
+      properties:
+        currentPassword:
+          type: string
+        newPassword:
+          $ref: '#/components/schemas/NewPassword'
     Violation:
       type: object
       properties:

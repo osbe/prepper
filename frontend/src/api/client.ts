@@ -22,6 +22,22 @@ export class ClientError extends Error {
   }
 }
 
+/** 409: not possible with things as they are now, such as a name that is taken. */
+export class ConflictError extends ClientError {
+  constructor() {
+    super(i18n.t('errors.conflict'))
+    this.name = 'ConflictError'
+  }
+}
+
+/** 429: too many wrong passwords from this network. */
+export class TooManyAttemptsError extends Error {
+  constructor() {
+    super(i18n.t('errors.too_many_attempts'))
+    this.name = 'TooManyAttemptsError'
+  }
+}
+
 /** 401: not logged in, or the session has ended. */
 export class AuthRequiredError extends Error {
   constructor() {
@@ -45,9 +61,10 @@ export function setAuthRequiredHandler(handler: () => void) {
   onAuthRequired = handler
 }
 
-const base = document.querySelector('base')?.getAttribute('href') ?? '/'
+/** Where the app is served, such as /prepper/ */
+export const BASE_PATH = document.querySelector('base')?.getAttribute('href') ?? '/'
 export const LOGIN_URL = '/login'
-const client = axios.create({ baseURL: `${base}api` })
+const client = axios.create({ baseURL: `${BASE_PATH}api` })
 
 client.interceptors.response.use(
   (response) => response,
@@ -65,10 +82,13 @@ client.interceptors.response.use(
         return Promise.reject(new ForbiddenError())
       }
       if (status === 409) {
-        return Promise.reject(new ClientError(i18n.t('errors.conflict')))
+        return Promise.reject(new ConflictError())
       }
-      // 408 and 429 say "try again later", not that the request was wrong
-      if (status && status >= 400 && status < 500 && status !== 408 && status !== 429) {
+      if (status === 429) {
+        return Promise.reject(new TooManyAttemptsError())
+      }
+      // 408 says "try again later", not that the request was wrong
+      if (status && status >= 400 && status < 500 && status !== 408) {
         return Promise.reject(new ClientError())
       }
     }

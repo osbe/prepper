@@ -13,13 +13,6 @@ import se.oskr.core.domain.StockEntry;
 @ApplicationScoped
 public class PlaceService {
 
-  /** The request makes sense, but not with the places as they are now. */
-  public static class PlaceConflictException extends RuntimeException {
-    PlaceConflictException(String message) {
-      super(message);
-    }
-  }
-
   @Transactional
   public List<Place> list() {
     return Place.listAll(Sort.by("name"));
@@ -45,10 +38,10 @@ public class PlaceService {
     Place place = findOrCreate(name);
     Place parent = findOrCreate(inside);
     if (parent != null) {
-      if (parent == place) throw new PlaceConflictException("A place cannot stand in itself");
-      if (parent.inside != null) throw new PlaceConflictException("A box cannot stand in a box");
+      if (parent == place) throw new ConflictException("A place cannot stand in itself");
+      if (parent.inside != null) throw new ConflictException("A box cannot stand in a box");
       if (Place.count("inside", place) > 0) {
-        throw new PlaceConflictException("A place with boxes cannot be a box");
+        throw new ConflictException("A place with boxes cannot be a box");
       }
     }
     place.inside = parent;
@@ -63,7 +56,7 @@ public class PlaceService {
     found.ifPresent(
         place -> {
           if (findByName(name).filter(other -> other != place).isPresent()) {
-            throw new PlaceConflictException("Another place has that name");
+            throw new ConflictException("Another place has that name");
           }
           place.name = name.trim();
         });
@@ -79,7 +72,7 @@ public class PlaceService {
     if (StockEntry.count("place.id", id) > 0
         || Place.count("inside.id", id) > 0
         || Product.count("place.id = ?1 AND answer = ?2", id, Answer.HAVE) > 0) {
-      throw new PlaceConflictException("The place is not empty");
+      throw new ConflictException("The place is not empty");
     }
     // Things that the household no longer has are not shown there, so they cannot be in the way
     Product.update("place = null WHERE place.id = ?1", id);

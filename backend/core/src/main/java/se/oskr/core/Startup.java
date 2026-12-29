@@ -3,23 +3,19 @@ package se.oskr.core;
 import io.quarkus.runtime.StartupEvent;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.enterprise.event.Observes;
-import jakarta.transaction.Transactional;
+import jakarta.inject.Inject;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
-import se.oskr.core.domain.User;
+import se.oskr.core.service.UserService;
 
 @ApplicationScoped
 public class Startup {
 
+  @Inject UserService userService;
+
   @ConfigProperty(name = "app.auth.admin-password")
   String adminPassword;
 
-  @ConfigProperty(name = "app.auth.user-password")
-  String userPassword;
-
-  @Transactional
   public void onStart(@Observes StartupEvent evt) {
-    User.deleteAll();
-    User.add("admin", adminPassword, "admin,user");
-    User.add("user", userPassword, "user");
+    userService.ensureAdmin(adminPassword);
   }
 }

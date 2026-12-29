@@ -19,10 +19,11 @@ npm test -- --run  # Run Vitest once (used in CI)
 Pages fetch data via **TanStack Query hooks** (`src/hooks/`) → hooks call **API functions** (`src/api/`) → API functions use the **Axios client** (`src/api/client.ts`, whose base URL is `api` under the page's `<base href>`). Mutations call `queryClient.invalidateQueries` to refresh affected queries on success.
 
 API functions:
-- `src/api/auth.ts` — `/login`, `/logout`, `/me`
+- `src/api/auth.ts` — `/login`, `/logout`, `/me`, invites
 - `src/api/products.ts` — CRUD and checklist answers for products + stock entries scoped to a product (`/products/:id/stock`)
 - `src/api/stock.ts` — cross-product stock queries (`/stock/expired`, `/stock/expiring`) and stock entry mutations
 - `src/api/places.ts` — places and boxes
+- `src/api/people.ts` — the people who may use the app (`/accounts`)
 - `src/api/household.ts` — people and days (`null` until set up)
 
 Query-key namespaces: `['products', ...]`, `['stock', ...]`, `['places']` and `['household']`. Saving the household changes targets, so it invalidates the other two. Mutations that affect both namespaces (e.g. adding/deleting a stock entry) must invalidate both.
@@ -44,7 +45,9 @@ Places are referred to by **name**, so that a place added offline works before i
 ### Login
 `AuthProvider` asks `/me` who is logged in and shows `LoginPage` when nobody is. The session is an HttpOnly cookie, so code never sees it. Only the last known user (no password) is in `localStorage`, so that the app opens offline. A `401` on any request shows the login page over the mounted app, so forms keep their content.
 
-Hide controls that change data behind `useCanWrite()`, and put routes for such pages under `RequireWrite` in `App.tsx`.
+Hide controls that change data behind `useCanWrite()`, and put routes for such pages under `RequireWrite` in `App.tsx`. For managing people it is `useCanManage()` and `RequireManage`.
+
+`InvitePage`, where an invited person chooses a password, is rendered outside `AuthProvider` and the router. The token is after the `#` in the address. Logging out turns off the device's notifications, and `Layout` signs a device up again after a login.
 
 ### Offline
 - `src/offline/db.ts` — Dexie database: `pendingOps` (queued changes) and `queryCache` (saved query data).

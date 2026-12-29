@@ -1,6 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import { AuthRequiredError, isBackendUnreachable } from '../api/client'
+import { AuthRequiredError, isBackendUnreachable, TooManyAttemptsError } from '../api/client'
 
 interface Props {
   onLogin: (username: string, password: string) => Promise<void>
@@ -27,6 +27,8 @@ export default function LoginPage({ onLogin }: Props) {
       setError(
         err instanceof AuthRequiredError
           ? t('login.wrong_credentials')
+          : err instanceof TooManyAttemptsError
+            ? err.message
           : isBackendUnreachable(err)
             ? t('login.unreachable')
             : t('errors.something_went_wrong'),

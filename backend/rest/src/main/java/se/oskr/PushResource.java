@@ -1,5 +1,6 @@
 package se.oskr;
 
+import io.quarkus.security.identity.SecurityIdentity;
 import jakarta.annotation.security.RolesAllowed;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
@@ -19,6 +20,8 @@ public class PushResource implements PushApi {
 
   @Inject PushService pushService;
 
+  @Inject SecurityIdentity identity;
+
   @Override
   public PushKey getPushKey() {
     PushKey dto = new PushKey();
@@ -29,7 +32,11 @@ public class PushResource implements PushApi {
   @Override
   public void subscribeToPush(PushSubscription body) {
     pushService.subscribe(
-        body.getEndpoint(), body.getP256dh(), body.getAuth(), body.getLanguage().value());
+        identity.<Long>getAttribute(Identities.USER_ID),
+        body.getEndpoint(),
+        body.getP256dh(),
+        body.getAuth(),
+        body.getLanguage().value());
   }
 
   @Override

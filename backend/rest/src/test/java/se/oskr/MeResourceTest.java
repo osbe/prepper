@@ -12,7 +12,7 @@ import org.junit.jupiter.api.Test;
 class MeResourceTest {
 
   @Test
-  void adminSeesBothRolesAndCanWrite() {
+  void adminSeesAllRolesAndCanWrite() {
     given()
         .auth()
         .preemptive()
@@ -22,8 +22,8 @@ class MeResourceTest {
         .then()
         .statusCode(200)
         .body("username", is("admin"))
-        .body("roles", hasSize(2))
-        .body("roles", containsInAnyOrder("admin", "user"))
+        .body("roles", hasSize(3))
+        .body("roles", containsInAnyOrder("admin", "manager", "user"))
         .body("canWrite", is(true));
   }
 

@@ -16,6 +16,7 @@ const reader = { username: 'user', roles: ['user'], canWrite: false }
 /** A tiny server: who is logged in, and whether it can be reached. */
 let session: typeof admin | null
 let reachable: boolean
+let isBlocked: boolean
 
 client.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
   if (!reachable) throw new AxiosError('Network Error', 'ERR_NETWORK', config)
@@ -23,7 +24,8 @@ client.defaults.adapter = async (config: InternalAxiosRequestConfig) => {
   let data: unknown = null
   if (config.url === '/login') {
     const form = new URLSearchParams(config.data as string)
-    if (form.get('j_password') === 'right') session = form.get('j_username') === 'admin' ? admin : reader
+    if (isBlocked) status = 429
+    else if (form.get('j_password') === 'right') session = form.get('j_username') === 'admin' ? admin : reader
     else status = 401
   } else if (config.url === '/logout') {
     session = null
@@ -69,6 +71,7 @@ async function logIn(username: string, password: string) {
 beforeEach(async () => {
   session = null
   reachable = true
+  isBlocked = false
   localStorage.clear()
   await i18n.changeLanguage('en')
   await db.pendingOps.clear()
@@ -96,6 +99,14 @@ describe('AuthProvider', () => {
     await logIn('admin', 'wrong')
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Wrong username or password')
+  })
+
+  it('says how long to wait after too many wrong passwords', async () => {
+    isBlocked = true
+    setup()
+    await logIn('admin', 'right')
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Wait 15 minutes')
   })
 
   it('marks the read-only user as unable to write', async () => {

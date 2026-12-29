@@ -16,7 +16,7 @@ That's it — no local database setup. In dev and test mode Quarkus Dev Services
 
 The API is on <http://localhost:8080>, the Dev UI on <http://localhost:8080/q/dev/>.
 
-Every endpoint requires a login, HTTP Basic Auth being the simplest. Two users are seeded at startup; in dev they are `admin` / `admin` and `user` / `user`:
+Every endpoint requires a login, HTTP Basic Auth being the simplest. The built-in user is `admin`, with the password `admin` in dev:
 
 ```bash
 curl -u admin:admin http://localhost:8080/products
@@ -43,6 +43,14 @@ The full contract is in [`rest/src/main/resources/openapi.yaml`](rest/src/main/r
 | `POST` | `/login` | Start a session, for the web app. Handled by Quarkus, so not in the spec's paths |
 | `POST` | `/logout` | End the session |
 | `GET` | `/me` | The authenticated user, their roles, and whether they may write |
+| `PUT` | `/me/password` | Change one's own password |
+| `POST` | `/me/logout-everywhere` | End all one's own sessions |
+| `POST` | `/invites/find`, `/invites/accept` | See who an invite is for, and choose a password with it. No login needed |
+| `GET` | `/accounts` | People who may use the app |
+| `POST` | `/accounts` | Add a person. Answers with an invite |
+| `PUT` | `/accounts/{id}/access` | Change what a person may do |
+| `POST` | `/accounts/{id}/invite` | New invite, for a forgotten password |
+| `DELETE` | `/accounts/{id}` | Remove a person and end their sessions |
 | `GET` | `/household` | The household (people and days), or `404` before it is set up |
 | `PUT` | `/household` | Set up or change the household. Recalculates the targets that follow it |
 | `GET` | `/products` | List products (optional `?category=`), each with its `currentStock` |
@@ -76,20 +84,21 @@ Health checks are exposed separately at `/q/health` (plus `/q/health/live` and `
 
 ### Authentication and roles
 
-HTTP Basic Auth for apps and scripts, or a session cookie for the web app, backed by users in the database. Two roles:
+HTTP Basic Auth for apps and scripts, or a session cookie for the web app, backed by users in the database. Three roles:
 
-- **`user`** — read-only. All `GET` endpoints.
-- **`admin`** — everything, including all writes. The seeded admin holds both roles.
+- **`user`** — read-only. All `GET` endpoints except `/accounts`.
+- **`admin`** — also all writes to the supplies.
+- **`manager`** — also `/accounts`.
 
-Passwords come from `APP_ADMIN_PASSWORD` and `APP_USER_PASSWORD`, defaulting to `admin` / `user` in dev. Both users are deleted and recreated on every application start, so changing those variables and restarting is how you rotate them.
+People are added in the app and choose their own password with an invite. The user `admin` is built in, has all three roles and cannot be changed through the API. It is the way in for the first login, and if everyone has forgotten their password. Its password comes from `APP_ADMIN_PASSWORD` (`admin` in dev) and is applied at every start.
 
-Unauthenticated requests get `401`; a `user` attempting a write gets `403`.
+Unauthenticated requests get `401`, and requests without the needed role `403`. After 10 wrong passwords in 15 minutes from one address, more get `429` (`LoginLimiter`). The count is in memory, so it assumes one replica, and it relies on the proxy to set `X-Forwarded-For` itself.
 
-Basic clients send the header on every request. The web app instead sends the password once, to `POST /login`, and gets an encrypted, HttpOnly cookie; see [API_CLIENT.md](API_CLIENT.md#session-cookie-web-app). `GET /me` is the credential check: `200` returns the username, roles, and a `canWrite` flag, `401` means the credentials are wrong. Clients should gate write UI on `canWrite` rather than on the username.
+Basic clients send the header on every request. The web app instead sends the password once, to `POST /login`, and gets an encrypted, HttpOnly cookie; see [API_CLIENT.md](API_CLIENT.md#session-cookie-web-app). `GET /me` is the credential check: `200` returns the username, roles, `canWrite` and `canManage`, `401` means the credentials are wrong. Clients should gate write UI on `canWrite` rather than on the username.
 
 ```bash
 curl -u admin:admin http://localhost:8080/me
-# {"username":"admin","roles":["admin","user"],"canWrite":true}
+# {"username":"admin","roles":["admin","manager","user"],"canWrite":true,"canManage":true,"isBuiltIn":true}
 ```
 
 ### Business rules worth knowing
@@ -126,7 +135,7 @@ app/    aggregator: runnable app, configuration, Helm chart, Dockerfiles
 
 To add an endpoint: edit `openapi.yaml`, rebuild so the interface regenerates, implement the new method in the matching resource, and put the logic in a service in `core/`. The `jaxrs-spec` generator groups operations by the **first path segment**, not by tag — `/products/...` → `ProductsApi`, `/stock/...` → `StockApi`, `/household` → `HouseholdApi`, `/me` → `MeApi`. Tags still matter for client generators and documentation, which do group by tag.
 
-Authentication uses a custom `UserIdentityProvider` rather than `quarkus-security-jpa`, because that extension only scans entities in the application's own module and would not see `User` in `core/`. `SessionIdentityProvider` does the same lookup for the session cookie.
+Authentication uses a custom `UserIdentityProvider` rather than `quarkus-security-jpa`, because that extension only scans entities in the application's own module and would not see `User` in `core/`. `SessionIdentityProvider` looks up the session cookie, which holds the user's `sessionKey`. A new key ends all of that user's sessions.
 
 HTTP settings (login, CORS, proxy headers) are in `rest/src/main/resources/META-INF/microprofile-config.properties`, so the tests in `rest/` run with the same ones as production. The rest is in `app/`'s `application.properties`.
 
@@ -148,7 +157,7 @@ PostgreSQL via Hibernate ORM Panache. Flyway owns the schema: the files in `core
 ./mvnw test -pl rest -am -Dtest=ProductResourceTest -Dsurefire.failIfNoSpecifiedTests=false
 ```
 
-`@QuarkusTest` tests live in `rest/`; they authenticate with `.auth().preemptive().basic("admin", "admin")`. CI runs `spotless:check`, the test suite, and a package build on every push and PR to `main` — formatting failures break the build, so run `spotless:apply` before pushing.
+`@QuarkusTest` tests live in `rest/`; they authenticate with `.auth().preemptive().basic("admin", "admin")`, or `"user", "user"` for someone who may only read (`ReadOnlyUser`). CI runs `spotless:check`, the test suite, and a package build on every push and PR to `main` — formatting failures break the build, so run `spotless:apply` before pushing.
 
 ### Configuration
 
@@ -158,7 +167,6 @@ PostgreSQL via Hibernate ORM Panache. Flyway owns the schema: the files in `core
 | `DB_USER` | prod | Database username |
 | `DB_PASSWORD` | prod | Database password |
 | `APP_ADMIN_PASSWORD` | all | Seeded admin password, defaults to `admin` |
-| `APP_USER_PASSWORD` | all | Seeded user password, defaults to `user` |
 | `APP_SESSION_KEY` | all | Encrypts the web app's session cookie, at least 16 characters. If it is not set, a new one is made at every start and everyone has to log in again. The chart generates it |
 | `CORS_ORIGINS` | all | Comma-separated browser origins allowed to call the API. Defaults to the common localhost dev-server and Capacitor/Ionic origins. Never set it empty — Quarkus allows *every* origin when none are configured |
 

@@ -1,6 +1,6 @@
 # UX and data model review
 
-2026-12-29, based on version 0.28.0. Step 1, the repairs, is in 0.29.0. Step 2, the checklist, is in 0.30.0. Step 3, adding quickly and places, is in 0.31.0. The Supplies page is in 0.32.0, and step 4, the check round and reminder, in 0.33.0. Step 5, the crisis view, is built. The rest is a proposal; "today" means 0.28.0.
+2026-12-29, based on version 0.28.0. Step 1, the repairs, is in 0.29.0. Step 2, the checklist, is in 0.30.0. Step 3, adding quickly and places, is in 0.31.0. The Supplies page is in 0.32.0, and step 4, the check round and reminder, in 0.33.0. Step 5, the crisis view, is in 0.34.0. Personal accounts, which this review did not see a need for, came after it. The rest is a proposal; "today" means 0.28.0.
 
 ## Conclusion
 
@@ -83,7 +83,7 @@ From the owner's answers:
 | Place | Free text on each item | **Place**: its own record with a name. A box is a place that stands in another place, one level deep. Items point to it, so moving a box is one change and everything in it follows |
 | Several people at once | An edit sends the new total and the last one wins. **Two people who each take a can offline end up having taken one** | Send "take one" instead of "now 5", with an ID so that a resend is not counted twice |
 
-Not needed: history of changes, prices, personal accounts, tables for shops or brands, boxes inside boxes.
+Not needed: history of changes, prices, tables for shops or brands, boxes inside boxes.
 
 **First, the database needs real migrations.** Hibernate's `update` mode adds columns but never changes existing rules. The live database has already drifted from the code:
 

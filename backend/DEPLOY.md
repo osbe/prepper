@@ -69,8 +69,7 @@ helm install prepper-backend ./app/helm \
   --set image.pullPolicy=Never \
   --set db.user=prepper \
   --set db.password=prepper \
-  --set auth.adminPassword=admin \
-  --set auth.userPassword=user
+  --set auth.adminPassword=admin
 ```
 
 `image.pullPolicy=Never` keeps Kubernetes from trying to pull the locally built image from a registry.
@@ -127,8 +126,7 @@ helm install prepper-backend oci://ghcr.io/osbe/charts/prepper-backend \
   --namespace <namespace> \
   --set db.host=<postgres-host> \
   --set db.password=<db-password> \
-  --set auth.adminPassword=<admin-password> \
-  --set auth.userPassword=<user-password>
+  --set auth.adminPassword=<admin-password>
 ```
 
 ### FluxCD — using `valuesFrom`
@@ -176,8 +174,8 @@ The `infrastructure` repo holds the `HelmRelease`s for the whole stack. Flux ins
 | `db.password` | `CHANGEME` | Database password |
 | `db.name` | `prepper` | Database name |
 | `db.createSecret` | `true` | Render the DB credentials Secret from these values |
-| `auth.adminPassword` | `CHANGEME` | Password for the seeded admin user |
-| `auth.userPassword` | `CHANGEME` | Password for the seeded regular user |
+| `auth.adminPassword` | `CHANGEME` | Password for the built-in `admin` |
+| `auth.userPassword` | `CHANGEME` | Not a login since 0.35. Still part of the session key, so changing it logs everyone out |
 | `auth.createSecret` | `true` | Render the auth Secret from these values |
 | `cors.origins` | `http://localhost:3000` | Comma-separated browser origins allowed to call the API. Only needed for browser clients on another origin; the web app calls the API through its own. Never leave it empty — Quarkus allows every origin when none are configured |
 | `service.type` / `service.port` | `ClusterIP` / `8080` | Service exposure |
@@ -186,9 +184,9 @@ The `infrastructure` repo holds the `HelmRelease`s for the whole stack. Flux ins
 | `livenessProbe.initialDelaySeconds` / `periodSeconds` | `30` / `10` | Liveness probe timing on `/q/health/live` |
 | `readinessProbe.initialDelaySeconds` / `periodSeconds` | `15` / `5` | Readiness probe timing on `/q/health/ready` |
 
-Seeded user passwords are re-applied on every pod start — the app deletes and recreates both users at boot (`Startup.java`), so changing `auth.*` and upgrading the release is enough to rotate them.
+The password of the built-in `admin` is applied on every pod start, so changing `auth.adminPassword` and upgrading the release is enough to rotate it. Other people are kept in the database.
 
-With `db.createSecret: false` or `auth.createSecret: false`, the chart skips rendering that Secret but the Deployment still mounts it by name — you must create `prepper-backend-db-secret` (keys `DB_USER`, `DB_PASSWORD`) or `prepper-backend-auth-secret` (keys `APP_ADMIN_PASSWORD`, `APP_USER_PASSWORD`, `APP_SESSION_KEY`) yourself.
+With `db.createSecret: false` or `auth.createSecret: false`, the chart skips rendering that Secret but the Deployment still mounts it by name — you must create `prepper-backend-db-secret` (keys `DB_USER`, `DB_PASSWORD`) or `prepper-backend-auth-secret` (keys `APP_ADMIN_PASSWORD`, `APP_SESSION_KEY`) yourself.
 
 The session key for the web app's login is derived from a random seed, `db.password` and the two `auth` passwords. The chart makes the seed at the first install and reads it back from the Secret on upgrades. Logins survive restarts and upgrades; changing any of the three passwords, or deleting the Secret, logs everyone out of the web app.
 
@@ -207,6 +205,6 @@ app/helm/
     deployment.yaml            ← liveness/readiness probes on /q/health/live and /q/health/ready
     service.yaml               ← ClusterIP on port 8080
     secret.yaml                ← DB credentials (rendered when db.createSecret: true)
-    auth-secret.yaml           ← seeded user passwords, session key (rendered when auth.createSecret: true)
+    auth-secret.yaml           ← admin password, session key (rendered when auth.createSecret: true)
     configmap.yaml             ← DB_URL, QUARKUS_HTTP_AUTH_BASIC, CORS_ORIGINS
 ```

@@ -27,6 +27,7 @@ import se.oskr.core.domain.Product;
 import se.oskr.core.domain.PushSubscription;
 import se.oskr.core.domain.ReminderState;
 import se.oskr.core.domain.StockEntry;
+import se.oskr.core.domain.User;
 import se.oskr.core.service.PushClient;
 import se.oskr.core.service.ReminderService;
 
@@ -255,6 +256,7 @@ class ChecksAndRemindersTest {
               bad.p256dh = "B" + "A".repeat(86);
               bad.auth = receiver.auth();
               bad.language = "sv";
+              bad.userId = User.<User>find("username", "admin").firstResult().id;
               bad.persist();
             });
     subscribe(PHONE, "sv");

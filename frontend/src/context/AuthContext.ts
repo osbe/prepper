@@ -3,7 +3,7 @@ import type { CurrentUser } from '../api/auth'
 
 export interface AuthContextValue {
   user: CurrentUser | null
-  logout: () => Promise<void>
+  logout: (options?: { everywhere: boolean }) => Promise<void>
 }
 
 export const AuthContext = createContext<AuthContextValue | null>(null)
