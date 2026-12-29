@@ -26,7 +26,7 @@ describe('ItemForm', () => {
 
   it('fills in what was bought before and saves count, size, date and place', () => {
     const year = String(new Date().getFullYear() + 1)
-    render(<ItemForm {...base} known={[{ productId: 1, name: 'Corn', quantity: 0.14 }]} />)
+    render(<ItemForm {...base} known={[{ productId: 1, name: 'Corn', quantity: 0.14, kcalPer100: 80 }]} />)
     fill('item_form.name', 'co')
     click('Corn')
     for (let i = 0; i < 5; i++) click('item_form.more')
@@ -39,7 +39,7 @@ describe('ItemForm', () => {
     click('Box 1, Basement')
     click('save')
     expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({
-      productId: 1, subType: 'Corn', count: 6, quantity: 0.14, expiryDate: `${year}-11-30`, location: 'Box 1',
+      productId: 1, subType: 'Corn', count: 6, quantity: 0.14, expiryDate: `${year}-11-30`, location: 'Box 1', kcalPer100: 80,
     }))
   })
 
@@ -62,7 +62,7 @@ describe('ItemForm', () => {
     click('save')
     expect(onSubmit).toHaveBeenLastCalledWith({
       productId: 1, subType: 'Corn', count: undefined, quantity: 0.4, purchasedDate: '2026-01-02',
-      expiryDate: '9999-12-31', location: 'Box 1', notes: 'keep',
+      expiryDate: '9999-12-31', location: 'Box 1', notes: 'keep', kcalPer100: null,
     })
     click('item_form.fewer')
     click('save')

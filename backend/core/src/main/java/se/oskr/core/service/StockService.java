@@ -2,12 +2,13 @@ package se.oskr.core.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
-import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.hibernate.Session;
+import org.hibernate.type.StandardBasicTypes;
 import se.oskr.core.domain.Product;
 import se.oskr.core.domain.StockEntry;
 
@@ -16,7 +17,7 @@ public class StockService {
 
   @Inject PlaceService placeService;
 
-  @Inject EntityManager entityManager;
+  @Inject Session entityManager;
 
   @Transactional
   public List<StockEntry> listForProduct(long productId) {
@@ -142,7 +143,8 @@ public class StockService {
     List<Object[]> rows =
         entityManager
             .createNativeQuery(
-                "SELECT product_id, name, quantity FROM knownitem ORDER BY lower(name), product_id")
+                "SELECT product_id, name, quantity, kcalper100 FROM knownitem ORDER BY lower(name),"
+                    + " product_id")
             .getResultList();
     return rows.stream()
         .map(
@@ -150,7 +152,8 @@ public class StockService {
                 new KnownItem(
                     ((Number) row[0]).longValue(),
                     (String) row[1],
-                    ((Number) row[2]).doubleValue()))
+                    ((Number) row[2]).doubleValue(),
+                    (Integer) row[3]))
         .toList();
   }
 
@@ -162,18 +165,22 @@ public class StockService {
     entry.expiryDate = data.expiryDate();
     entry.place = placeService.findOrCreate(data.location());
     entry.notes = data.notes();
+    entry.kcalPer100 = data.kcalPer100();
 
     if (data.subType() != null && !data.subType().isBlank()) {
       entityManager
           .createNativeQuery(
               """
-              INSERT INTO knownitem (product_id, name, quantity) VALUES (:product, :name, :quantity)
+              INSERT INTO knownitem (product_id, name, quantity, kcalper100)
+              VALUES (:product, :name, :quantity, :kcal)
               ON CONFLICT (product_id, lower(name))
-              DO UPDATE SET name = excluded.name, quantity = excluded.quantity\
+              DO UPDATE SET name = excluded.name, quantity = excluded.quantity,
+                  kcalper100 = COALESCE(excluded.kcalper100, knownitem.kcalper100)\
               """)
           .setParameter("product", entry.product.id)
           .setParameter("name", data.subType().trim())
           .setParameter("quantity", data.quantity())
+          .setParameter("kcal", data.kcalPer100(), StandardBasicTypes.INTEGER)
           .executeUpdate();
     }
   }

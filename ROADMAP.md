@@ -13,7 +13,6 @@ The **mobile app** (`mobile/`) is on hold: security updates only. It has no test
 ## Later
 
 1. **Barcode scanning.** With the camera, to find an item already in the app. Looking up unknown items needs an outside service. *From mobile, where it is only simulated.*
-2. **Energy content of food**, for a better answer to how long it lasts.
 
 ## Not planned
 

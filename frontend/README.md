@@ -103,6 +103,10 @@ npm run preview   # serve the production build locally
 | `/supplies/:id` | One need and its items |
 | `/food`, `/water` | Lead to `/supplies`, for links saved before version 0.32 |
 
+## Energy in food
+
+How long the food lasts is worked out from kcal, in `src/components/energy/foodEnergy.ts`. The usual values come from [Livsmedelsverkets livsmedelsdatabas](https://www.livsmedelsverket.se/en/about-us/open-data/food-composition-data/) (CC BY 4.0). They are built in, so nothing is looked up while the app runs.
+
 ## Docker
 
 The `Dockerfile` builds from source (suitable for local use):

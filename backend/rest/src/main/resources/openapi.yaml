@@ -1305,7 +1305,12 @@ components:
         - people
         - days
         - checkEveryMonths
+        - kcalPerPersonDay
       properties:
+        kcalPerPersonDay:
+          type: integer
+          format: int32
+          description: How much energy the household counts with for each person
         people:
           type: integer
           format: int32
@@ -1322,6 +1327,12 @@ components:
         - people
         - days
       properties:
+        kcalPerPersonDay:
+          type: integer
+          format: int32
+          minimum: 500
+          maximum: 6000
+          description: Left out, it stays as it is. 2350 from the start.
         people:
           type: integer
           format: int32
@@ -1358,6 +1369,13 @@ components:
         - unit
         - targetQuantity
       properties:
+        kcalPer100:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 900
+          description: >
+            Usual energy of 100 g, or of 100 ml for `LITERS`. Left out, it is removed.
         name:
           type: string
           minLength: 1
@@ -1387,6 +1405,10 @@ components:
     Product:
       type: object
       properties:
+        kcalPer100:
+          type: integer
+          format: int32
+          description: Usual energy of 100 g, or of 100 ml for `LITERS`. Absent if nobody has said.
         id:
           type: integer
           format: int64
@@ -1531,6 +1553,10 @@ components:
         - name
         - quantity
       properties:
+        kcalPer100:
+          type: integer
+          format: int32
+          description: The last one that was given for the item
         productId:
           type: integer
           format: int64
@@ -1548,6 +1574,13 @@ components:
         - quantity
         - expiryDate
       properties:
+        kcalPer100:
+          type: integer
+          format: int32
+          minimum: 0
+          maximum: 900
+          description: >
+            Energy of 100 g or 100 ml according to the package. Left out, the usual one of the product applies.
         quantity:
           type: number
           format: double
@@ -1586,6 +1619,10 @@ components:
     StockEntry:
       type: object
       properties:
+        kcalPer100:
+          type: integer
+          format: int32
+          description: Energy according to the package. Absent if the usual one of the product applies.
         id:
           type: integer
           format: int64

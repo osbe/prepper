@@ -14,6 +14,8 @@ import HouseholdForm from '../components/checklist/HouseholdForm'
 import NeedRow from '../components/checklist/NeedRow'
 import NeedSheet from '../components/checklist/NeedSheet'
 import NextSteps from '../components/checklist/NextSteps'
+import EnergySheet from '../components/energy/EnergySheet'
+import { canHaveEnergy, foodSupply, wholeOrHalf } from '../components/energy/foodEnergy'
 import ExpirySection from '../components/dashboard/ExpirySection'
 import PlacePicker from '../components/places/PlacePicker'
 import BottomSheet from '../components/ui/BottomSheet'
@@ -50,6 +52,7 @@ export default function ChecklistPage() {
   const [openAreas, setOpenAreas] = useState(readOpenAreas)
   const [isEditingHousehold, setIsEditingHousehold] = useState(false)
   const [placing, setPlacing] = useState<Product | null>(null)
+  const [isSettingEnergy, setIsSettingEnergy] = useState(false)
   const [sheet, setSheet] = useState<{ need?: Product } | null>(null)
 
   if (householdLoading || productsLoading) {
@@ -84,6 +87,10 @@ export default function ChecklistPage() {
   )
 
   const { done, total } = progress(products)
+  const food = household ? foodSupply(products, stock, household) : null
+  const foodDays = food?.days == null ? null : wholeOrHalf(food.days)
+  const foodWithoutEnergy = products.filter((p) => canHaveEnergy(p) && p.kcalPer100 == null)
+  const withoutEnergy = food?.uncounted.filter((e) => foodWithoutEnergy.some((n) => n.id === e.productId)) ?? []
 
   return (
     <div className="space-y-8">
@@ -123,6 +130,8 @@ export default function ChecklistPage() {
             dueCount={dueForCheck(stock, household.checkEveryMonths ?? DEFAULT_CHECK_EVERY_MONTHS).length}
             onCheck={() => navigate('/check')}
             onShowArea={showArea}
+            withoutEnergy={canWrite ? withoutEnergy.length : 0}
+            onEnergy={() => setIsSettingEnergy(true)}
           />
 
           <section>
@@ -140,7 +149,14 @@ export default function ChecklistPage() {
                         aria-expanded={isOpen}
                         className="w-full min-h-14 px-4 flex items-center gap-3 text-left font-medium text-gray-900 dark:text-white"
                       >
-                        <span className="flex-1">{t(`areas.${area}`)}</span>
+                        <span className="flex-1 py-2">
+                          {t(`areas.${area}`)}
+                          {area === 'FOOD' && foodDays !== null && (
+                            <span className="block text-sm font-normal text-gray-500 dark:text-gray-400">
+                              {foodDays < 1 ? t('crisis.lasts_less') : t('crisis.lasts', { count: foodDays })}
+                            </span>
+                          )}
+                        </span>
                         <span className={`text-sm font-medium px-2.5 py-0.5 rounded-full ${
                           isDone
                             ? 'bg-green-100 dark:bg-green-900 text-green-800 dark:text-green-200'
@@ -216,6 +232,7 @@ export default function ChecklistPage() {
           />
         </BottomSheet>
       )}
+      {isSettingEnergy && <EnergySheet needs={foodWithoutEnergy} onClose={() => setIsSettingEnergy(false)} />}
       {sheet && <NeedSheet need={sheet.need} onClose={() => setSheet(null)} />}
     </div>
   )

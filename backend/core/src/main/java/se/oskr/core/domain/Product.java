@@ -49,6 +49,9 @@ public class Product extends PanacheEntity {
    */
   public Double targetPerPersonDay;
 
+  /** Usual energy of 100 g or 100 ml, for food. Null if nobody has said. */
+  public Integer kcalPer100;
+
   public double targetFor(Household household) {
     return Math.round(targetPerPersonDay * household.personDays() * 1e4) / 1e4;
   }

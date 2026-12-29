@@ -151,6 +151,7 @@ What you want to stock, and how much of it.
 | `area` | enum | Part of the checklist. From the category if left out on create |
 | `tracking` | enum | `AMOUNT` (default) or `CHECK`: something one has or lacks. A `CHECK` has target `0` |
 | `answer` | enum\|absent | Set through `/products/{id}/answer`. `NOT_NEEDED` works for any product |
+| `kcalPer100` | int\|absent | 0–900. Usual energy of 100 g, or of 100 ml for `LITERS` |
 | `followsHousehold` | boolean | Whether the target changes with the household. `false` until there is one |
 
 `currentStock` is derived, never sent. It appears on `Product` responses but not on
@@ -172,6 +173,7 @@ A specific batch you actually own, belonging to one product.
 | `location` | string | ≤ 255 chars. The name of a place. An unknown name creates it |
 | `operationId` | uuid | Only in requests. Send the same one when repeating a create, see section 6 |
 | `notes` | string | ≤ 255 chars |
+| `kcalPer100` | int\|absent | 0–900. From the package. Absent: use the product's |
 | `checkedOn` | date\|absent | **read-only**. When someone last saw that it is still there. Today when created |
 | `expiryStatus` | enum\|null | **read-only, server-computed** — `EXPIRED`, `APPROACHING`, or absent |
 
@@ -187,12 +189,12 @@ moves the box. Its contents follow, since entries only refer to the box.
 
 ### KnownItem
 
-`productId`, `name` and `quantity` of everything bought so far, also what is used up. For suggestions.
+`productId`, `name`, `quantity` and maybe `kcalPer100` of everything bought so far, also what is used up. For suggestions.
 
 ### Household
 
-`people`, `days` and `checkEveryMonths`, how often the supplies are to be checked. The last can be left
-out of a PUT and then stays as it is. There is one household, and `GET /household` answers `404` until someone has set it up.
+`people`, `days`, `checkEveryMonths`, how often the supplies are to be checked, and `kcalPerPersonDay`,
+for working out how long the food lasts. The last two can be left out of a PUT and then stay as they are. There is one household, and `GET /household` answers `404` until someone has set it up.
 
 `PUT /household` recalculates every target with `followsHousehold`. The first time, it also:
 

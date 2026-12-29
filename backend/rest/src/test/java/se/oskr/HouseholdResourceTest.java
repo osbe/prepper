@@ -51,6 +51,25 @@ class HouseholdResourceTest {
   }
 
   @Test
+  void theEnergyNeedStaysUntilItIsChanged() {
+    save(4, 7).body("kcalPerPersonDay", is(2350));
+    String body = "{\"people\":4,\"days\":7,\"kcalPerPersonDay\":%d}";
+    as("admin").body(body.formatted(2000)).put("/household").then().statusCode(200);
+    save(4, 7).body("kcalPerPersonDay", is(2000));
+    as("admin").body(body.formatted(1)).put("/household").then().statusCode(400);
+  }
+
+  @Test
+  void aFoodHasAUsualEnergy() {
+    String food =
+        "{\"name\":\"Rice\",\"category\":\"DRY_GOODS\",\"unit\":\"KG\",\"targetQuantity\":1%s}";
+    int id = create(food.formatted(",\"kcalPer100\":355"));
+    product(id).body("kcalPer100", is(355));
+    as("admin").body(food.formatted("")).put("/products/" + id).then().statusCode(200);
+    product(id).body("kcalPer100", nullValue());
+  }
+
+  @Test
   void setupKeepsExistingTargetsForAWeekAndThenTheyFollow() {
     int id = create(amount(140, null));
 
@@ -195,8 +214,8 @@ class HouseholdResourceTest {
     return given().auth().preemptive().basic(user, user).contentType("application/json");
   }
 
-  private static void save(int people, int days) {
-    as("admin")
+  private static ValidatableResponse save(int people, int days) {
+    return as("admin")
         .body("{\"people\":%d,\"days\":%d}".formatted(people, days))
         .put("/household")
         .then()

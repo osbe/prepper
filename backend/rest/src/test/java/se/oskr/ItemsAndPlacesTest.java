@@ -151,6 +151,22 @@ class ItemsAndPlacesTest {
         .body("[0].productId", is(need));
   }
 
+  @Test
+  void remembersTheEnergyOfAnItem() {
+    int id = add("\"subType\":\"Corn\",\"kcalPer100\":80");
+    stock().body("[0].kcalPer100", is(80));
+    add("\"subType\":\"corn\"");
+    as("user").get("/stock/known").then().body("[0].kcalPer100", is(80));
+
+    as("admin").body(item("\"subType\":\"Corn\"")).put("/stock/" + id).then().statusCode(200);
+    stock().body("[0].kcalPer100", nullValue());
+    as("admin")
+        .body(item("\"kcalPer100\":901"))
+        .post("/products/" + need + "/stock")
+        .then()
+        .statusCode(400);
+  }
+
   // Places
 
   @Test

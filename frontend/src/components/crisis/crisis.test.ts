@@ -12,23 +12,17 @@ const item = (productId: number, quantity: number, more: Partial<StockEntry> = {
   ({ id: productId * 100 + quantity, productId, quantity, count: 1, expiryDate: '2030-01-01', location: null, ...more }) as StockEntry
 
 const water = need(1, { area: 'WATER', unit: 'LITERS', category: 'WATER', targetQuantity: 70 })
-const supplyOf = (needs: Product[], items: StockEntry[]) => crisisSections(needs, items, household, TODAY)[0].supply
+const waterOf = (needs: Product[], items: StockEntry[]) => crisisSections(needs, items, household, TODAY)[0].water
 
-describe('how long it lasts', () => {
+describe('how long water lasts', () => {
   it('leaves out water past its date, whatever the server said last', () => {
     const items = [item(1, 10, { count: 2 }), item(1, 5, { expiryDate: '2026-12-28', expiryStatus: null })]
-    expect(supplyOf([water], items)).toEqual({ days: 2, perPersonDay: 5, old: 5 })
-  })
-
-  it('adds up food in kilos, also past its best before', () => {
-    const needs = [need(2, {}), need(3, { unit: 'GRAMS', targetQuantity: 7000 }), need(4, { unit: 'CANS', targetQuantity: 50 })]
-    const items = [item(2, 3, { expiryDate: '2026-01-01' }), item(3, 1000), item(4, 40)]
-    expect(supplyOf(needs, items)?.days).toBeCloseTo(2)
+    expect(waterOf([water], items)).toEqual({ days: 2, perPersonDay: 5, old: 5 })
   })
 
   it('says nothing without a target or a household', () => {
-    expect(supplyOf([need(2, { targetQuantity: 0 })], [item(2, 3)])).toBeNull()
-    expect(crisisSections([water], [item(1, 10)], null, TODAY)[0].supply).toBeNull()
+    expect(waterOf([{ ...water, targetQuantity: 0 }], [item(1, 3)])).toBeNull()
+    expect(crisisSections([water], [item(1, 10)], null, TODAY)[0].water).toBeNull()
   })
 })
 

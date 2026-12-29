@@ -9,6 +9,7 @@ import { usePlaces } from '../hooks/usePlaces'
 import { useFormatDate } from '../i18n/useFormatDate'
 import { localDate } from '../localDate'
 import { countWithoutPlace, crisisSections, type CrisisSection } from '../components/crisis/crisis'
+import { wholeOrHalf } from '../components/energy/foodEnergy'
 import { placeLabel } from '../components/places/placeLabel'
 import { formatNumber, formatPackages } from '../components/stock/amounts'
 import { chipClass } from '../components/ui/formClasses'
@@ -92,22 +93,38 @@ export default function CrisisPage() {
   )
 }
 
-function SupplyText({ section: { area, supply, items } }: { section: CrisisSection }) {
+function SupplyText({ section: { water, food, items } }: { section: CrisisSection }) {
   const { t } = useTranslation()
-  if (!supply || items.length === 0) return null
-  // Rounded down: better to be surprised by a day more than by a day less
-  const days = Math.floor(supply.days + 1e-9)
+  if (items.length === 0) return null
+  if (food) {
+    return (
+      <Lasts days={food.days === null ? null : wholeOrHalf(food.days)}>
+        {food.days !== null && t('crisis.food_basis', { kcal: food.kcalPerPersonDay })}
+        {food.uncounted.length > 0 && ` ${t('energy.uncounted', { count: food.uncounted.length })}`}
+        {` ${t('crisis.eat_first')}`}
+      </Lasts>
+    )
+  }
+  if (!water) return null
+  return (
+    // Rounded down: better to be surprised by a day more than by a day less
+    <Lasts days={Math.floor(water.days + 1e-9)}>
+      {t('crisis.water_basis', { liters: formatNumber(water.perPersonDay) })}
+      {water.old > 0 && ` ${t('crisis.water_old', { liters: formatNumber(water.old) })}`}
+    </Lasts>
+  )
+}
+
+function Lasts({ days, children }: { days: number | null; children: React.ReactNode }) {
+  const { t } = useTranslation()
   return (
     <div className="pt-2">
-      <p className="text-lg font-semibold text-gray-900 dark:text-white">
-        {days < 1 ? t('crisis.lasts_less') : t('crisis.lasts', { count: days })}
-      </p>
-      <p className="text-sm text-gray-600 dark:text-gray-300">
-        {area === 'WATER'
-          ? t('crisis.water_basis', { liters: formatNumber(supply.perPersonDay) })
-          : `${t('crisis.food_basis')} ${t('crisis.eat_first')}`}
-        {supply.old > 0 && ` ${t('crisis.water_old', { liters: formatNumber(supply.old) })}`}
-      </p>
+      {days !== null && (
+        <p className="text-lg font-semibold text-gray-900 dark:text-white">
+          {days < 1 ? t('crisis.lasts_less') : t('crisis.lasts', { count: days })}
+        </p>
+      )}
+      <p className="text-sm text-gray-600 dark:text-gray-300">{children}</p>
     </div>
   )
 }

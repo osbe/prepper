@@ -25,7 +25,8 @@ class ProductMapper {
         body.getNotes(),
         body.getArea() != null ? Area.valueOf(body.getArea().name()) : null,
         body.getTracking() != null ? Tracking.valueOf(body.getTracking().name()) : null,
-        body.getFollowsHousehold());
+        body.getFollowsHousehold(),
+        body.getKcalPer100());
   }
 
   se.oskr.model.Product toDto(Product p) {
@@ -42,6 +43,7 @@ class ProductMapper {
     dto.setAnswer(p.answer != null ? se.oskr.model.Answer.valueOf(p.answer.name()) : null);
     dto.setLocation(p.place != null ? p.place.name : null);
     dto.setFollowsHousehold(p.targetPerPersonDay != null);
+    dto.setKcalPer100(p.kcalPer100);
     return dto;
   }
 }

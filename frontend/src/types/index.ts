@@ -45,6 +45,8 @@ export interface Household {
   days: number
   /** Missing in data that version 0.32 or older has saved on the device */
   checkEveryMonths?: number
+  /** Missing in data that version 0.36 or older has saved on the device */
+  kcalPerPersonDay?: number
 }
 
 export interface Product {
@@ -60,6 +62,8 @@ export interface Product {
   tracking?: Tracking
   answer?: Answer | null
   followsHousehold?: boolean
+  /** Usual energy of 100 g, or 100 ml for LITERS. Missing if nobody has said */
+  kcalPer100?: number | null
   /** Where something with tracking CHECK is kept. An amount has a place on each stock entry instead */
   location?: string | null
 }
@@ -81,6 +85,8 @@ export interface StockEntry {
   expiryStatus: 'APPROACHING' | 'EXPIRED' | null
   /** When someone last saw that it is still there */
   checkedOn?: string | null
+  /** From the package. Missing means as usual for the product */
+  kcalPer100?: number | null
 }
 
 export interface ProductPayload {
@@ -89,6 +95,7 @@ export interface ProductPayload {
   unit: Unit
   targetQuantity: number
   notes?: string | null
+  kcalPer100?: number | null
   /** The server keeps these three as they are when an update leaves them out. */
   area?: Area
   tracking?: Tracking
@@ -109,6 +116,7 @@ export interface KnownItem {
   productId: number
   name: string
   quantity: number
+  kcalPer100?: number | null
 }
 
 export interface StockEntryPayload {
@@ -121,4 +129,5 @@ export interface StockEntryPayload {
   expiryDate?: string | null
   location?: string | null
   notes?: string | null
+  kcalPer100?: number | null
 }

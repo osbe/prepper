@@ -17,4 +17,5 @@ public record ProductData(
     String notes,
     Area area,
     Tracking tracking,
-    Boolean followsHousehold) {}
+    Boolean followsHousehold,
+    Integer kcalPer100) {}

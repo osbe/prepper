@@ -1,5 +1,6 @@
 import type { Area, Category, Household, Product, ProductPayload, Unit } from '../../types'
 import { FOOD_CATEGORIES } from '../../types'
+import { USUAL_KCAL } from '../energy/foodEnergy'
 
 const LITERS_PER_PERSON_PER_DAY = 5
 
@@ -59,7 +60,7 @@ export function starterNeeds(
     ...(hasFood
       ? []
       : FOOD.map(([key, category, unit, perWeek]) =>
-          amount(`starter.${key}`, 'FOOD', category, unit, perWeek / 7))),
+          ({ ...amount(`starter.${key}`, 'FOOD', category, unit, perWeek / 7), kcalPer100: USUAL_KCAL[key] }))),
     ...THINGS.map(([key, area]): ProductPayload => ({
       name: t(`starter.${key}`), area, category: 'OTHER', unit: 'PIECES', tracking: 'CHECK', targetQuantity: 0,
     })),

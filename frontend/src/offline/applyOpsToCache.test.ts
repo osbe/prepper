@@ -85,7 +85,7 @@ describe('applyOpsToCache', () => {
 
 describe('applyProductOpsToCache', () => {
   const radio: Product = {
-    id: 1, name: 'Radio', category: 'OTHER', unit: 'PIECES', targetQuantity: 0, currentStock: 0, notes: null,
+    id: 1, name: 'Radio', category: 'OTHER', unit: 'PIECES', targetQuantity: 0, currentStock: 0, notes: null, kcalPer100: null,
     area: 'INFORMATION', tracking: 'CHECK', answer: null, followsHousehold: false,
   }
 

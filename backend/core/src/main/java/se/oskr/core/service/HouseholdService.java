@@ -28,10 +28,15 @@ public class HouseholdService {
    * request cannot add them twice.
    *
    * @param checkEveryMonths null leaves it as it is
+   * @param kcalPerPersonDay null leaves it as it is
    */
   @Transactional
   public Household save(
-      int people, int days, Integer checkEveryMonths, List<ProductData> starterNeeds) {
+      int people,
+      int days,
+      Integer checkEveryMonths,
+      Integer kcalPerPersonDay,
+      List<ProductData> starterNeeds) {
     // Two people may set it up at once, and there is no row to lock yet
     Household.getEntityManager()
         .createNativeQuery("LOCK TABLE household IN EXCLUSIVE MODE")
@@ -43,6 +48,7 @@ public class HouseholdService {
     household.people = people;
     household.days = days;
     if (checkEveryMonths != null) household.checkEveryMonths = checkEveryMonths;
+    if (kcalPerPersonDay != null) household.kcalPerPersonDay = kcalPerPersonDay;
 
     if (isNew) {
       household.persist();

@@ -35,6 +35,7 @@ export function applyOpsToCache(entries: StockEntry[], ops: PendingOp[]): StockE
           expiryDate: p.expiryDate ?? null,
           location: p.location ?? null,
           notes: p.notes ?? null,
+          kcalPer100: p.kcalPer100 ?? null,
           expiryStatus: null,
           checkedOn: localDate(new Date(op.createdAt)),
         },
@@ -55,6 +56,7 @@ export function applyOpsToCache(entries: StockEntry[], ops: PendingOp[]): StockE
               expiryDate: p.expiryDate ?? null,
               location: p.location ?? null,
               notes: p.notes ?? null,
+              kcalPer100: p.kcalPer100 ?? null,
             }
           : e,
       )
@@ -126,6 +128,7 @@ export function productChanges(p: ProductPayload) {
     unit: p.unit,
     targetQuantity: p.targetQuantity,
     notes: p.notes ?? null,
+    kcalPer100: p.kcalPer100 ?? null,
     ...(p.area !== undefined && { area: p.area }),
     ...(p.tracking !== undefined && { tracking: p.tracking }),
     ...(p.followsHousehold !== undefined && { followsHousehold: p.followsHousehold }),

@@ -36,4 +36,7 @@ public class StockEntry extends PanacheEntity {
 
   /** The expiry date that a reminder has been sent about. */
   public LocalDate expiryRemindedFor;
+
+  /** From the package. Null means as usual for the product. */
+  public Integer kcalPer100;
 }

@@ -105,6 +105,7 @@ public class StockResource implements StockApi {
               dto.setProductId(item.productId());
               dto.setName(item.name());
               dto.setQuantity(item.quantity());
+              dto.setKcalPer100(item.kcalPer100());
               return dto;
             })
         .toList();

@@ -12,11 +12,14 @@ interface Props {
   dueCount: number
   onCheck: () => void
   onShowArea: (area: Area) => void
+  /** Food items whose energy is not known, but could be */
+  withoutEnergy: number
+  onEnergy: () => void
 }
 
 const MAX_NAMES = 3
 
-export default function NextSteps({ products, expired, onShowNeed, onShowExpired, dueCount, onCheck, onShowArea }: Props) {
+export default function NextSteps({ products, expired, onShowNeed, onShowExpired, dueCount, onCheck, onShowArea, withoutEnergy, onEnergy }: Props) {
   const { t } = useTranslation()
   const names = (list: string[]) =>
     list.slice(0, MAX_NAMES).join(', ') + (list.length > MAX_NAMES ? '…' : '')
@@ -50,6 +53,12 @@ export default function NextSteps({ products, expired, onShowNeed, onShowExpired
       title: t('check.title'),
       detail: t('next.check_detail', { count: dueCount }),
       onClick: onCheck,
+    },
+    withoutEnergy > 0 && {
+      key: 'energy',
+      title: t('energy.next'),
+      detail: t('energy.next_detail'),
+      onClick: onEnergy,
     },
     unanswered.length > 0 && {
       key: 'unanswered',

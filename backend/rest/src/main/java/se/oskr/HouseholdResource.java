@@ -38,6 +38,7 @@ public class HouseholdResource implements HouseholdApi {
             body.getPeople(),
             body.getDays(),
             body.getCheckEveryMonths(),
+            body.getKcalPerPersonDay(),
             starterNeeds.stream().map(productMapper::toData).toList()));
   }
 
@@ -46,6 +47,7 @@ public class HouseholdResource implements HouseholdApi {
     dto.setPeople(household.people);
     dto.setDays(household.days);
     dto.setCheckEveryMonths(household.checkEveryMonths);
+    dto.setKcalPerPersonDay(household.kcalPerPersonDay);
     return dto;
   }
 }

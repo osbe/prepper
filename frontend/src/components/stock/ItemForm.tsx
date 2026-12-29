@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { KnownItem, Product, StockEntry, StockEntryPayload } from '../../types'
 import { localDate } from '../../localDate'
+import { canHaveEnergy } from '../energy/foodEnergy'
 import PlacePicker from '../places/PlacePicker'
 import { chipClass, errorClass, inputClass, labelClass, stepClass, submitClass } from '../ui/formClasses'
 import BestBefore from './BestBefore'
@@ -42,10 +43,13 @@ export default function ItemForm({ needs, entry, defaults, known = [], submitLab
   const [count, setCount] = useState(entry?.count ?? 1)
   const [sizeUnit, setSizeUnit] = useState(initialSize.unit)
   const [size, setSize] = useState(entry ? String(toSize(entry.quantity, initialSize.factor)) : '')
+  const [kcal, setKcal] = useState(entry?.kcalPer100 == null ? '' : String(entry.kcalPer100))
   const [bestBefore, setBestBefore] = useState(() =>
     entry ? parseBestBefore(entry.expiryDate) : need?.category === 'WATER' ? waterDate() : parseBestBefore(null))
   const [location, setLocation] = useState(entry?.location ?? defaults?.location ?? null)
   const [dateMissing, setDateMissing] = useState(false)
+
+  const hasEnergy = !!need && canHaveEnergy(need)
 
   const sizeUnits = SIZE_UNITS[unit]
   const { unit: shownUnit, factor } = sizeUnits.find((o) => o.unit === sizeUnit) ?? sizeUnits[0]
@@ -70,6 +74,7 @@ export default function ItemForm({ needs, entry, defaults, known = [], submitLab
     setName(item.name)
     setSizeUnit(chosen.unit)
     setSize(String(toSize(item.quantity, chosen.factor)))
+    setKcal(item.kcalPer100 == null ? '' : String(item.kcalPer100))
   }
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -87,6 +92,7 @@ export default function ItemForm({ needs, entry, defaults, known = [], submitLab
       purchasedDate: entry ? entry.purchasedDate : localDate(new Date()),
       location,
       notes: entry?.notes ?? null,
+      kcalPer100: hasEnergy && kcal !== '' ? Number(kcal) : null,
     })
   }
 
@@ -160,6 +166,17 @@ export default function ItemForm({ needs, entry, defaults, known = [], submitLab
           <p className="text-sm text-gray-500 dark:text-gray-400 mt-2">{t('item_form.water_hint')}</p>
         )}
       </div>
+
+      {hasEnergy && (
+        <label className={labelClass}>
+          {t(need.unit === 'LITERS' ? 'energy.item_label_ml' : 'energy.item_label_g')}
+          <input
+            className={inputClass} type="number" inputMode="numeric" min="0" max="900" step="1" value={kcal}
+            placeholder={need.kcalPer100 == null ? '' : t('energy.usual', { kcal: need.kcalPer100 })}
+            onChange={(e) => setKcal(e.target.value)}
+          />
+        </label>
+      )}
 
       <div>
         <span className={`${labelClass} mb-1`}>{t('places.place')}</span>

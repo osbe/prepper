@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Area, Category, Product, ProductPayload, Tracking, Unit } from '../../types'
 import { AREAS, FOOD_CATEGORIES, UNITS } from '../../types'
-import { errorClass, inputClass, labelClass, submitClass } from '../ui/formClasses'
+import { guessKcal } from '../energy/foodEnergy'
+import { chipClass, errorClass, inputClass, labelClass, submitClass } from '../ui/formClasses'
 import { useHousehold } from '../../hooks/useHousehold'
 import { formatNumber } from '../stock/amounts'
 import { areaOf } from './checklist'
@@ -24,8 +25,11 @@ export default function NeedForm({ initial, onSubmit, isLoading, error }: Props)
   const [follows, setFollows] = useState(initial?.followsHousehold ?? false)
   const [kind, setKind] = useState<Category>(
     initial && FOOD_CATEGORIES.includes(initial.category) ? initial.category : 'PRESERVED_FOOD')
+  const [kcal, setKcal] = useState(initial?.kcalPer100 == null ? '' : String(initial.kcalPer100))
   const { data: household } = useHousehold()
   const isAmount = tracking === 'AMOUNT'
+  const hasEnergy = isAmount && area === 'FOOD' && ['KG', 'GRAMS', 'LITERS'].includes(unit)
+  const usualKcal = guessKcal(name)
 
   // The category decides which advice an old item gets
   const category = (): Category => {
@@ -52,6 +56,7 @@ export default function NeedForm({ initial, onSubmit, isLoading, error }: Props)
       targetQuantity: isAmount ? Number(target) : 0,
       followsHousehold: isAmount && follows,
       notes: initial?.notes ?? null,
+      kcalPer100: hasEnergy && kcal !== '' ? Number(kcal) : null,
     })
   }
 
@@ -114,6 +119,22 @@ export default function NeedForm({ initial, onSubmit, isLoading, error }: Props)
             <p className="text-sm text-gray-500 dark:text-gray-400">
               {t('checklist.liters_per_day', { liters: formatNumber(perPersonDay) })}
             </p>
+          )}
+          {hasEnergy && (
+            <div>
+              <label className={labelClass}>
+                {t(unit === 'LITERS' ? 'energy.label_ml' : 'energy.label_g')}
+                <input
+                  className={inputClass} type="number" inputMode="numeric" min="0" max="900" step="1"
+                  value={kcal} onChange={(e) => setKcal(e.target.value)}
+                />
+              </label>
+              {kcal === '' && usualKcal !== null && (
+                <button type="button" className={`${chipClass(false)} mt-2`} onClick={() => setKcal(String(usualKcal))}>
+                  {t('energy.use_usual', { kcal: usualKcal })}
+                </button>
+              )}
+            </div>
           )}
           <FollowsHousehold checked={follows} onChange={setFollows} />
         </>

@@ -16,7 +16,8 @@ final class StockEntryMapper {
         body.getPurchasedDate(),
         body.getExpiryDate(),
         body.getLocation(),
-        body.getNotes());
+        body.getNotes(),
+        body.getKcalPer100());
   }
 
   static se.oskr.model.StockEntry toDto(StockEntry e) {
@@ -30,6 +31,7 @@ final class StockEntryMapper {
     dto.setExpiryDate(e.expiryDate);
     dto.setLocation(e.place != null ? e.place.name : null);
     dto.setNotes(e.notes);
+    dto.setKcalPer100(e.kcalPer100);
     dto.setCheckedOn(e.checkedOn);
     String status = e.product.category.expiryStatus(e.expiryDate);
     dto.setExpiryStatus(status != null ? se.oskr.model.ExpiryStatus.fromValue(status) : null);

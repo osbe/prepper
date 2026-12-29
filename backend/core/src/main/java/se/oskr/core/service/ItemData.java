@@ -10,4 +10,5 @@ public record ItemData(
     LocalDate purchasedDate,
     LocalDate expiryDate,
     String location,
-    String notes) {}
+    String notes,
+    Integer kcalPer100) {}

@@ -218,6 +218,26 @@ export const useUpdateProduct = (id: number) => {
   })
 }
 
+/** Sets the usual energy of several needs. Only works online, and leaves all else as it is. */
+export const useSetEnergy = () => {
+  const qc = useQueryClient()
+  return useMutation({
+    mutationFn: async (changes: { need: Product; kcalPer100: number }[]): Promise<void> => {
+      for (const { need, kcalPer100 } of changes) {
+        const { name, category, unit, targetQuantity, notes, area, tracking, followsHousehold } = need
+        await updateProduct(need.id, {
+          name, category, unit, targetQuantity, notes, area, tracking, followsHousehold, kcalPer100,
+        })
+      }
+    },
+    // Also after an error: some of them may have been saved
+    onSettled: async () => {
+      await qc.invalidateQueries({ queryKey: ['products'] })
+      void saveQueryCache()
+    },
+  })
+}
+
 /** Shows the answer at once, since one answers many in a row. */
 export const useAnswerProduct = () => {
   const qc = useQueryClient()

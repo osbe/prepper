@@ -79,6 +79,7 @@ public class ProductService {
     product.unit = data.unit();
     product.targetQuantity = data.targetQuantity();
     product.notes = data.notes();
+    product.kcalPer100 = data.kcalPer100();
     if (data.area() != null) product.area = data.area();
     if (data.tracking() != null) product.tracking = data.tracking();
     if (product.tracking == Tracking.AMOUNT) product.place = null;
