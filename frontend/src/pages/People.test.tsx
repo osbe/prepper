@@ -156,7 +156,7 @@ describe('InvitePage', () => {
     await type('Password', 'a new password')
     await click('Save and log in')
     await waitFor(() => expect(writes).toEqual([
-      'post /invites/accept {"token":"secret","password":"a new password"}', 'login Anna',
+      'post /invites/accept {"token":"secret","password":"a new password"}', 'post /logout', 'login Anna',
     ]))
     expect(localStorage.getItem('prepper-user')).toBeNull()
   })

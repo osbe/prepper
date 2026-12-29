@@ -25,6 +25,7 @@ import java.util.concurrent.Future;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -263,6 +264,33 @@ class AccountsTest {
     withCookie(phone).get("/me").then().statusCode(401);
     withCookie(computer).get("/me").then().statusCode(401);
     login("Anna", "another password");
+  }
+
+  /** The change of password is slow, so the other one happens in the middle of it. */
+  @RepeatedTest(5)
+  void changesAtTheSameTimeDoNotUndoEachOther() throws Exception {
+    long id = join("Anna", "WRITE");
+    String cookie = login("Anna", PASSWORD);
+    try (var threads = Executors.newFixedThreadPool(2)) {
+      var password =
+          threads.submit(
+              () -> changePassword(cookie, PASSWORD, "another password").statusCode(204));
+      var access =
+          threads.submit(
+              () -> {
+                Thread.sleep(50);
+                return asAdmin()
+                    .body("{\"access\":\"READ\"}")
+                    .put("/accounts/" + id + "/access")
+                    .then()
+                    .statusCode(200);
+              });
+      password.get();
+      access.get();
+    }
+
+    withCookie(cookie).get("/me").then().statusCode(401);
+    withCookie(login("Anna", "another password")).get("/me").then().body("canWrite", is(false));
   }
 
   @Test

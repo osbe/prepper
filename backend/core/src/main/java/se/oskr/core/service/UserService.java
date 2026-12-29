@@ -133,6 +133,7 @@ public class UserService {
 
   @Transactional
   public void logOutEverywhere(long id) {
+    lock();
     endLogins(User.findById(id));
   }
 
@@ -176,6 +177,7 @@ public class UserService {
   }
 
   private static Optional<User> findChangeable(long id) {
+    lock();
     Optional<User> user = User.findByIdOptional(id);
     if (user.filter(User::isBuiltIn).isPresent()) {
       throw new ConflictException("The admin account is set up on the server");
@@ -198,7 +200,10 @@ public class UserService {
     }
   }
 
-  /** So that a name cannot be taken twice, nor a link used twice, at the same instant. */
+  /**
+   * Must come before reading what is to change. Hibernate writes all columns, so a change at the
+   * same instant would otherwise be undone, such as lowered access.
+   */
   private static void lock() {
     User.getEntityManager()
         .createNativeQuery("LOCK TABLE users IN SHARE ROW EXCLUSIVE MODE")

@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
-import { acceptInvite, findInvite, login } from '../api/auth'
+import { acceptInvite, findInvite, login, logout } from '../api/auth'
 import { BASE_PATH, isBackendUnreachable, NotFoundError } from '../api/client'
 import { loadUser, saveUser } from '../context/lastUser'
 import PasswordField from '../components/ui/PasswordField'
@@ -23,6 +23,7 @@ export default function InvitePage() {
       await acceptInvite(token, password)
       // Whoever used this device before is not the one who opens the app now
       saveUser(null)
+      await logout().catch((e: unknown) => console.warn('[invite] could not log out', e))
       // If this fails the password is set all the same, and the app asks for it
       await login(name, password).catch((e: unknown) => console.warn('[invite] could not log in', e))
       window.location.replace(BASE_PATH)
