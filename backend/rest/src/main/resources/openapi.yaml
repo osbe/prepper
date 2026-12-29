@@ -303,6 +303,36 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         "403":
           $ref: '#/components/responses/Forbidden'
+  /products/{id}/place:
+    put:
+      summary: Say where a thing is kept
+      description: Only for products with tracking `CHECK`. For an amount, move its stock entries instead.
+      operationId: moveProduct
+      tags:
+        - Products
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveRequest'
+      responses:
+        "200":
+          description: The product
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
   /products/{id}/answer:
     put:
       summary: Answer whether the household has this, lacks it or does not need it
@@ -1012,6 +1042,9 @@ components:
           type: boolean
           description: >
             Whether the target changes with the household's people and days.
+        location:
+          type: string
+          description: Name of the place where a thing with tracking `CHECK` is kept.
         answer:
           $ref: '#/components/schemas/Answer'
     Place:

@@ -10,7 +10,7 @@ import { useOnlineStatus } from '../hooks/useOnlineStatus'
 import { db, syncingOpIds } from '../offline/db'
 import type { PendingOp } from '../offline/db'
 import type { Answer, Product, StockEntry, StockEntryPayload, ProductPayload } from '../types'
-import { addStockEntry, answerProduct, createProduct, getProduct, updateProduct, deleteProduct } from '../api/products'
+import { addStockEntry, answerProduct, createProduct, getProduct, moveProduct, updateProduct, deleteProduct } from '../api/products'
 import { savePlace } from '../api/places'
 import { saveQueryCache } from '../offline/queryPersister'
 import { settleCount } from '../offline/applyOpsToCache'
@@ -233,6 +233,8 @@ async function processSingleOp(
       await updateProduct(resolvedProductId, op.payload as ProductPayload)
     } else if (op.type === 'ANSWER_PRODUCT') {
       await answerProduct(resolvedProductId, (op.payload as { answer: Answer | null }).answer)
+    } else if (op.type === 'MOVE_PRODUCT') {
+      await moveProduct(resolvedProductId, (op.payload as { location: string | null }).location)
     } else if (op.type === 'DELETE_PRODUCT') {
       await deleteProduct(resolvedProductId)
     } else if (op.type === 'ADD') {

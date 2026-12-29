@@ -6,6 +6,7 @@ import {
   getProduct,
   getProductStock,
   getProducts,
+  moveProduct,
   addStockEntry,
   updateProduct,
 } from '../api/products'
@@ -16,7 +17,7 @@ import { db } from '../offline/db'
 import { applyOpsToCache, applyProductOpsToCache, productChanges, productFromPayload } from '../offline/applyOpsToCache'
 import { saveQueryCache } from '../offline/queryPersister'
 
-const PRODUCT_OP_TYPES = ['CREATE_PRODUCT', 'UPDATE_PRODUCT', 'DELETE_PRODUCT', 'ANSWER_PRODUCT'] as const
+const PRODUCT_OP_TYPES = ['CREATE_PRODUCT', 'UPDATE_PRODUCT', 'DELETE_PRODUCT', 'ANSWER_PRODUCT', 'MOVE_PRODUCT'] as const
 
 async function getPendingProductOps() {
   return db.pendingOps
@@ -251,6 +252,38 @@ export const useAnswerProduct = () => {
       if (qc.isMutating({ mutationKey: ['answer'] }) > 1) return
       void qc.invalidateQueries({ queryKey: ['products'] })
       void qc.invalidateQueries({ queryKey: ['stock'] })
+      void saveQueryCache()
+    },
+  })
+}
+
+/** Says where things on the checklist are kept. */
+export const useMoveProducts = () => {
+  const qc = useQueryClient()
+  const isOffline = useBackendStatus()
+  return useMutation({
+    mutationFn: async (moves: { id: number; location: string | null }[]): Promise<void> => {
+      for (const { id, location } of moves) {
+        if (!isOffline && id > 0) {
+          try {
+            await moveProduct(id, location)
+            continue
+          } catch (e) {
+            if (!isBackendUnreachable(e)) throw e
+          }
+        }
+        await db.pendingOps.add({
+          type: 'MOVE_PRODUCT',
+          productId: id,
+          entryId: null,
+          tempId: null,
+          payload: { location },
+          createdAt: Date.now(),
+        })
+      }
+    },
+    onSettled: async () => {
+      await Promise.all([['products'], ['places']].map((queryKey) => qc.invalidateQueries({ queryKey })))
       void saveQueryCache()
     },
   })

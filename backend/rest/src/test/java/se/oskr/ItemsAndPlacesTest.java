@@ -16,6 +16,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.stream.IntStream;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.RepeatedTest;
 import org.junit.jupiter.api.Test;
 import se.oskr.core.domain.Place;
 import se.oskr.core.domain.Product;
@@ -105,7 +106,8 @@ class ItemsAndPlacesTest {
     change(id, -1, operation).statusCode(204);
   }
 
-  @Test
+  // Several times, since a lost change is a matter of milliseconds
+  @RepeatedTest(20)
   void takesAtTheSameTimeAllCount() {
     int id = add("\"count\":20");
     UUID repeated = UUID.randomUUID();
@@ -214,6 +216,40 @@ class ItemsAndPlacesTest {
   }
 
   @Test
+  void aThingHasAPlaceOfItsOwn() {
+    int radio =
+        as("admin")
+            .body(
+                """
+                {"name":"Radio","category":"OTHER","unit":"PIECES","targetQuantity":0,
+                 "area":"INFORMATION","tracking":"CHECK"}\
+                """)
+            .post("/products")
+            .then()
+            .statusCode(200)
+            .body("location", nullValue())
+            .extract()
+            .path("id");
+    moveThing(radio, "Hall").statusCode(200).body("location", is("Hall"));
+    answer(radio, "HAVE");
+    int hall = places().extract().path("[0].id");
+    rename(hall, "Porch").statusCode(200);
+    as("user").get("/products/" + radio).then().body("location", is("Porch"));
+
+    // In the way as long as the household has it
+    as("admin").delete("/places/" + hall).then().statusCode(409);
+    answer(radio, "MISSING");
+    as("admin").delete("/places/" + hall).then().statusCode(204);
+    as("user").get("/products/" + radio).then().body("location", nullValue());
+
+    moveThing(radio, "Box").statusCode(200);
+    moveThing(radio, null).statusCode(200).body("location", nullValue());
+    moveThing(need, "Hall").statusCode(400);
+    moveThing(0, "Hall").statusCode(404);
+    as("user").body("{}").put("/products/" + radio + "/place").then().statusCode(403);
+  }
+
+  @Test
   void rejectsBlankNames() {
     savePlace(" ", null).statusCode(400);
   }
@@ -265,6 +301,21 @@ class ItemsAndPlacesTest {
         .body("{\"location\":%s}".formatted(location))
         .put("/stock/" + id + "/place")
         .then();
+  }
+
+  private static ValidatableResponse moveThing(int id, String location) {
+    return as("admin")
+        .body(location == null ? "{}" : "{\"location\":\"%s\"}".formatted(location))
+        .put("/products/" + id + "/place")
+        .then();
+  }
+
+  private static void answer(int id, String answer) {
+    as("admin")
+        .body("{\"answer\":\"%s\"}".formatted(answer))
+        .put("/products/" + id + "/answer")
+        .then()
+        .statusCode(200);
   }
 
   private static ValidatableResponse savePlace(String name, String inside) {

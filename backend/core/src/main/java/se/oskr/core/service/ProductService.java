@@ -2,6 +2,7 @@ package se.oskr.core.service;
 
 import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
 import jakarta.transaction.Transactional;
 import java.util.Comparator;
 import java.util.List;
@@ -15,6 +16,8 @@ import se.oskr.core.domain.Tracking;
 
 @ApplicationScoped
 public class ProductService {
+
+  @Inject PlaceService placeService;
 
   @Transactional
   public List<Product> list(Category category) {
@@ -52,6 +55,20 @@ public class ProductService {
     return found;
   }
 
+  /** Null for no place. A new name becomes a new place. */
+  @Transactional
+  public Optional<Product> move(long id, String location) {
+    Optional<Product> found = Product.findByIdOptional(id);
+    found.ifPresent(
+        product -> {
+          if (product.tracking != Tracking.CHECK) {
+            throw new IllegalArgumentException("An amount has its places on the stock entries");
+          }
+          product.place = placeService.findOrCreate(location);
+        });
+    return found;
+  }
+
   private static void apply(Product product, ProductData data) {
     boolean follows =
         data.followsHousehold() != null
@@ -64,6 +81,7 @@ public class ProductService {
     product.notes = data.notes();
     if (data.area() != null) product.area = data.area();
     if (data.tracking() != null) product.tracking = data.tracking();
+    if (product.tracking == Tracking.AMOUNT) product.place = null;
 
     // Without a household there is nothing to follow yet. Its setup makes every target follow it.
     Household household = Household.findById(Household.ID);

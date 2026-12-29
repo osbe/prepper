@@ -5,6 +5,8 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
+import jakarta.persistence.FetchType;
+import jakarta.persistence.ManyToOne;
 
 @Entity
 public class Product extends PanacheEntity {
@@ -36,6 +38,10 @@ public class Product extends PanacheEntity {
   /** Null until someone has answered. */
   @Enumerated(EnumType.STRING)
   public Answer answer;
+
+  /** Only for {@link Tracking#CHECK}. An amount has a place on each stock entry instead. */
+  @ManyToOne(fetch = FetchType.EAGER)
+  public Place place;
 
   /**
    * Set when the target follows the household. Kept beside {@link #targetQuantity}, which is worked

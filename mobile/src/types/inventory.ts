@@ -58,6 +58,7 @@ export interface Product {
   tracking?: Tracking;
   answer?: Answer | null;
   followsHousehold?: boolean;
+  location?: string;       // where a thing with tracking CHECK is kept
   isTemp?: boolean;
 }
 

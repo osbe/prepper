@@ -12,6 +12,9 @@ registerSW({
   },
 })
 
+// Asks the browser not to clear the offline copy when space runs low
+void navigator.storage?.persist?.()
+
 restoreQueryCache().then(() => {
   createRoot(document.getElementById('root')!).render(
     <StrictMode>

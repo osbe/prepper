@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { Area, Household, Product } from '../types'
-import { useAllStock, useProducts, useAnswerProduct } from '../hooks/useProducts'
+import { useAllStock, useProducts, useAnswerProduct, useMoveProducts } from '../hooks/useProducts'
 import { useHousehold, useSaveHousehold } from '../hooks/useHousehold'
 import { useExpiredStock, useExpiringStock } from '../hooks/useStock'
 import { useBackendStatus } from '../context/useBackendStatus'
@@ -15,7 +15,9 @@ import NeedRow from '../components/checklist/NeedRow'
 import NeedSheet from '../components/checklist/NeedSheet'
 import NextSteps from '../components/checklist/NextSteps'
 import ExpirySection from '../components/dashboard/ExpirySection'
+import PlacePicker from '../components/places/PlacePicker'
 import BottomSheet from '../components/ui/BottomSheet'
+import { errorClass } from '../components/ui/formClasses'
 
 const OPEN_AREAS_KEY = 'prepper-open-areas'
 
@@ -43,9 +45,11 @@ export default function ChecklistPage() {
   const { entries: stock } = useAllStock()
   const saveHousehold = useSaveHousehold()
   const answer = useAnswerProduct()
+  const move = useMoveProducts()
 
   const [openAreas, setOpenAreas] = useState(readOpenAreas)
   const [isEditingHousehold, setIsEditingHousehold] = useState(false)
+  const [placing, setPlacing] = useState<Product | null>(null)
   const [sheet, setSheet] = useState<{ need?: Product } | null>(null)
 
   if (householdLoading || productsLoading) {
@@ -156,6 +160,7 @@ export default function ChecklistPage() {
                             canWrite={canWrite}
                             onAnswer={(value) => answer.mutate({ id: need.id, answer: value })}
                             onEdit={() => setSheet({ need })}
+                            onPlace={() => { move.reset(); setPlacing(need) }}
                           />
                         ))}
                       </ul>
@@ -200,6 +205,15 @@ export default function ChecklistPage() {
         <BottomSheet title={t('checklist.household')} onClose={() => setIsEditingHousehold(false)}>
           <p className="text-gray-600 dark:text-gray-300 mb-4">{t('checklist.household_intro')}</p>
           {householdForm}
+        </BottomSheet>
+      )}
+      {placing && (
+        <BottomSheet title={t('checklist.place_title', { name: placing.name })} onClose={() => setPlacing(null)}>
+          {move.error && <p role="alert" className={`${errorClass} mb-4`}>{move.error.message}</p>}
+          <PlacePicker
+            value={placing.location ?? null}
+            onChange={(location) => move.mutate([{ id: placing.id, location }], { onSuccess: () => setPlacing(null) })}
+          />
         </BottomSheet>
       )}
       {sheet && <NeedSheet need={sheet.need} onClose={() => setSheet(null)} />}

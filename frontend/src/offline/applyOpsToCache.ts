@@ -107,6 +107,9 @@ export function applyProductOpsToCache(products: Product[], ops: PendingOp[]): P
     } else if (op.type === 'ANSWER_PRODUCT') {
       const { answer } = op.payload as { answer: Answer | null }
       result = result.map((product) => (product.id === op.productId ? { ...product, answer } : product))
+    } else if (op.type === 'MOVE_PRODUCT') {
+      const { location } = op.payload as { location: string | null }
+      result = result.map((product) => (product.id === op.productId ? { ...product, location } : product))
     } else if (op.type === 'DELETE_PRODUCT') {
       result = result.filter((product) => product.id !== op.productId)
     }

@@ -1,6 +1,6 @@
 # UX and data model review
 
-2026-12-29, based on version 0.28.0. Step 1, the repairs, is in 0.29.0. Step 2, the checklist, is in 0.30.0. Step 3, adding quickly and places, is in 0.31.0. The Supplies page is in 0.32.0. Step 4, the check round and reminder, is built. The rest is a proposal; "today" means 0.28.0.
+2026-12-29, based on version 0.28.0. Step 1, the repairs, is in 0.29.0. Step 2, the checklist, is in 0.30.0. Step 3, adding quickly and places, is in 0.31.0. The Supplies page is in 0.32.0, and step 4, the check round and reminder, in 0.33.0. Step 5, the crisis view, is built. The rest is a proposal; "today" means 0.28.0.
 
 ## Conclusion
 

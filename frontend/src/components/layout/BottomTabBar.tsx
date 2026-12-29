@@ -1,7 +1,7 @@
 import { NavLink } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useCanWrite } from '../../context/useAuth'
-import { AddIcon, HomeIcon, PlacesIcon, SuppliesIcon } from '../ui/icons'
+import { AddIcon, CrisisIcon, HomeIcon, PlacesIcon, SuppliesIcon } from '../ui/icons'
 
 const tabClass = ({ isActive }: { isActive: boolean }): string =>
   `flex flex-col items-center justify-center gap-0.5 flex-1 py-2 text-xs font-medium transition-colors ${
@@ -13,7 +13,7 @@ export default function BottomTabBar() {
   const canWrite = useCanWrite()
 
   return (
-    <nav className="sm:hidden fixed bottom-0 left-0 right-0 z-40 flex bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700 pb-[env(safe-area-inset-bottom)]">
+    <nav className="print:hidden sm:hidden fixed bottom-0 left-0 right-0 z-40 flex bg-white dark:bg-gray-900 border-t border-gray-200 dark:border-gray-700 pb-[env(safe-area-inset-bottom)]">
       <NavLink to="/" end className={tabClass}>
         <HomeIcon />
         <span>{t('nav.dashboard')}</span>
@@ -31,6 +31,10 @@ export default function BottomTabBar() {
       <NavLink to="/places" className={tabClass}>
         <PlacesIcon />
         <span>{t('nav.places')}</span>
+      </NavLink>
+      <NavLink to="/crisis" className={tabClass}>
+        <CrisisIcon />
+        <span>{t('nav.crisis')}</span>
       </NavLink>
     </nav>
   )

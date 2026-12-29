@@ -4,7 +4,6 @@ import { db } from './db'
 
 const KEY = 'tq'
 const API_CACHE = 'api-cache' // the service worker's cache, named in vite.config.ts
-const MAX_AGE = 7 * 24 * 60 * 60 * 1000 // 7 days
 
 export async function saveQueryCache(): Promise<void> {
   const state = dehydrate(queryClient, {
@@ -15,10 +14,8 @@ export async function saveQueryCache(): Promise<void> {
 
 export async function restoreQueryCache(): Promise<void> {
   const snap = await db.queryCache.get(KEY)
-  if (!snap || Date.now() - snap.savedAt > MAX_AGE) {
-    if (snap) await db.queryCache.delete(KEY)
-    return
-  }
+  // However old it is: in a crisis it may be the only answer there is
+  if (!snap) return
   hydrate(queryClient, snap.state as DehydratedState)
   // Show it, but fetch again at once: someone else may have changed something a second ago
   await queryClient.invalidateQueries({ refetchType: 'none' })

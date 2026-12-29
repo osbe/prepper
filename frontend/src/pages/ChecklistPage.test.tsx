@@ -38,7 +38,10 @@ client.defaults.adapter = async (config) => {
   }
   const answered = url.match(/^\/products\/(\d+)\/answer$/)
   if (answered) products = products.map((p) => (p.id === Number(answered[1]) ? { ...p, answer: body.answer } : p))
-  return reply(200, url === '/products' ? products : url.startsWith('/stock') ? [] : {})
+  const moved = url.match(/^\/products\/(\d+)\/place$/)
+  if (moved) products = products.map((p) => (p.id === Number(moved[1]) ? { ...p, location: body.location } : p))
+  if (url === '/places' && config.method === 'get') return reply(200, [{ id: 1, name: 'Hall' }])
+  return reply(200, url === '/products' ? products : url.startsWith('/stock') || url.endsWith('/stock') ? [] : {})
 }
 
 function need(overrides: Partial<Product>): Product {
@@ -76,6 +79,20 @@ beforeEach(async () => {
 })
 
 describe('ChecklistPage', () => {
+  it.each([false, true])('says where a thing is kept, once one has it (server down: %s)', async (down) => {
+    setup()
+    fireEvent.click(await button(/^Information/))
+    expect(screen.queryByRole('button', { name: /Set a place/ })).not.toBeInTheDocument()
+    fireEvent.click(await button('Have it'))
+    fireEvent.click(await button(/Set a place/))
+    const hall = await button('Hall')
+    isDown = down
+    fireEvent.click(hall)
+    expect(await button('Kept in: Hall')).toBeInTheDocument()
+    expect((await db.pendingOps.toArray()).map((op) => [op.type, op.payload])).toEqual(
+      down ? [['MOVE_PRODUCT', { location: 'Hall' }]] : [])
+  })
+
   it('asks for the household first, and then shows a checklist with pet food', async () => {
     household = null
     products = []

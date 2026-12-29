@@ -40,6 +40,7 @@ class ProductMapper {
     dto.setArea(se.oskr.model.Area.valueOf(p.area.name()));
     dto.setTracking(se.oskr.model.Tracking.valueOf(p.tracking.name()));
     dto.setAnswer(p.answer != null ? se.oskr.model.Answer.valueOf(p.answer.name()) : null);
+    dto.setLocation(p.place != null ? p.place.name : null);
     dto.setFollowsHousehold(p.targetPerPersonDay != null);
     return dto;
   }

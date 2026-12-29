@@ -55,6 +55,7 @@ The full contract is in [`rest/src/main/resources/openapi.yaml`](rest/src/main/r
 | `POST` | `/products/{id}/stock` | Add a stock entry |
 | `PUT` | `/stock/{id}` | Replace all fields of a stock entry |
 | `POST` | `/stock/{id}/count-changes` | Take packages or put them back. Safe to repeat |
+| `PUT` | `/products/{id}/place` | Say where a thing on the checklist is kept |
 | `PUT` | `/stock/{id}/place` | Move a stock entry |
 | `PUT` | `/stock/{id}/check` | Note that a stock entry is still there |
 | `PATCH` | `/stock/{id}` | Update only the quantity per package |

@@ -1,8 +1,8 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import type { Place } from '../types'
-import { useAllStock, useProducts } from '../hooks/useProducts'
+import type { Place, Product, StockEntry } from '../types'
+import { useAllStock, useMoveProducts, useProducts } from '../hooks/useProducts'
 import { useMoveStock } from '../hooks/useStock'
 import { usePlaces, useSavePlace } from '../hooks/usePlaces'
 import { useCanWrite } from '../context/useAuth'
@@ -19,6 +19,10 @@ import Toast from '../components/ui/Toast'
 import { chipClass } from '../components/ui/formClasses'
 import { EditIcon } from '../components/ui/icons'
 
+// Items and things have IDs of their own
+const itemKey = (entry: StockEntry) => `item-${entry.id}`
+const thingKey = (thing: Product) => `thing-${thing.id}`
+
 export default function PlacesPage() {
   const { t } = useTranslation()
   const canWrite = useCanWrite()
@@ -26,10 +30,11 @@ export default function PlacesPage() {
   const { data: places = [], isLoading: placesLoading, isError: placesError } = usePlaces()
   const { entries, isLoading: stockLoading, isError: stockError } = useAllStock()
   const move = useMoveStock()
+  const moveThings = useMoveProducts()
   const savePlace = useSavePlace()
   const actions = useItemActions(needs)
 
-  const [selected, setSelected] = useState<Set<number> | null>(null)
+  const [selected, setSelected] = useState<Set<string> | null>(null)
   const [movingBox, setMovingBox] = useState<Place | null>(null)
   const [editing, setEditing] = useState<Place | null>(null)
   const [moved, setMoved] = useState<{ message: string; undo: () => void } | null>(null)
@@ -46,17 +51,30 @@ export default function PlacesPage() {
       .filter((e) => (place ? e.location !== null && sameName(e.location, place.name) : !e.location))
       .sort(byDate)
 
-  const moveSelected = (location: string) => {
-    const chosen = entries.filter((e) => selected?.has(e.id))
-    const back = chosen.map((entry) => ({ entry, location: entry.location }))
-    move.mutate(chosen.map((entry) => ({ entry, location })), {
-      onSuccess: () => {
-        setSelected(null)
-        setMoved({
-          message: t('places.moved_items', { count: chosen.length, place: placeLabel(places, location) }),
-          undo: () => move.mutate(back),
-        })
-      },
+  /** What the household has and only ticks off, such as a radio */
+  const things = needs.filter((n) => n.tracking === 'CHECK' && n.answer === 'HAVE')
+  const thingsAt = (place: Place | null) =>
+    things.filter((n) => (place ? !!n.location && sameName(n.location, place.name) : !n.location))
+  const hasContents = entries.length > 0 || things.length > 0
+
+  const moveSelected = async (location: string) => {
+    const items = entries.filter((e) => selected?.has(itemKey(e)))
+    const chosenThings = things.filter((n) => selected?.has(thingKey(n)))
+    const moveAll = async (to: (from: string | null) => string | null) => {
+      if (items.length > 0) await move.mutateAsync(items.map((entry) => ({ entry, location: to(entry.location) })))
+      if (chosenThings.length > 0) {
+        await moveThings.mutateAsync(chosenThings.map((n) => ({ id: n.id, location: to(n.location ?? null) })))
+      }
+    }
+    try {
+      await moveAll(() => location)
+    } catch {
+      return // The error is shown on the page
+    }
+    setSelected(null)
+    setMoved({
+      message: t('places.moved_items', { count: items.length + chosenThings.length, place: placeLabel(places, location) }),
+      undo: () => void moveAll((from) => from).catch(() => {}),
     })
   }
 
@@ -73,20 +91,20 @@ export default function PlacesPage() {
     })
   }
 
-  const toggle = (ids: number[], isOn: boolean) => {
+  const toggle = (keys: string[], isOn: boolean) => {
     const next = new Set(selected)
-    ids.forEach((id) => (isOn ? next.add(id) : next.delete(id)))
+    keys.forEach((key) => (isOn ? next.add(key) : next.delete(key)))
     setSelected(next)
   }
 
-  const error = move.error ?? savePlace.error
+  const error = move.error ?? moveThings.error ?? savePlace.error
   const groups = [...placesInOrder(places), null]
 
   return (
     <div>
       <div className="flex items-center justify-between gap-3 mb-4">
         <h1 className="text-2xl font-bold text-gray-900 dark:text-white">{t('places.title')}</h1>
-        {canWrite && entries.length > 0 && (
+        {canWrite && hasContents && (
           <button className={chipClass(selected !== null)} onClick={() => setSelected(selected ? null : new Set())}>
             {t(selected ? 'common.cancel' : 'places.move_items')}
           </button>
@@ -103,8 +121,10 @@ export default function PlacesPage() {
       <div className="space-y-6">
         {groups.map((place) => {
           const items = itemsAt(place)
-          if (!place && items.length === 0) return null
-          const allSelected = items.length > 0 && items.every((e) => selected?.has(e.id))
+          const thingsHere = thingsAt(place)
+          const keys = [...items.map(itemKey), ...thingsHere.map(thingKey)]
+          if (!place && keys.length === 0) return null
+          const allSelected = keys.length > 0 && keys.every((key) => selected?.has(key))
           return (
             <section key={place?.id ?? 'none'} aria-label={place?.name ?? t('places.none')} className={place?.inside ? 'ml-4' : ''}>
               <div className="flex items-center gap-2 min-h-11 mb-1">
@@ -114,8 +134,8 @@ export default function PlacesPage() {
                     <p className="text-sm text-gray-500 dark:text-gray-400">{t('places.box_in', { place: place.inside })}</p>
                   )}
                 </div>
-                {selected && items.length > 0 && (
-                  <button className={chipClass(allSelected)} aria-pressed={allSelected} onClick={() => toggle(items.map((e) => e.id), !allSelected)}>
+                {selected && keys.length > 0 && (
+                  <button className={chipClass(allSelected)} aria-pressed={allSelected} onClick={() => toggle(keys, !allSelected)}>
                     {t('places.select_all')}
                   </button>
                 )}
@@ -133,37 +153,53 @@ export default function PlacesPage() {
                   </>
                 )}
               </div>
-              {items.length === 0 && <p className="text-sm text-gray-500 dark:text-gray-400">{t('places.empty')}</p>}
+              {keys.length === 0 && <p className="text-sm text-gray-500 dark:text-gray-400">{t('places.empty')}</p>}
               {selected ? (
                 <ul className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl divide-y divide-gray-200 dark:divide-gray-700 px-4 empty:hidden">
                   {items.map((entry) => (
                     <li key={entry.id}>
                       <label className="flex items-center gap-4">
                         <input
-                          type="checkbox" className="w-6 h-6 shrink-0 accent-green-700" checked={selected.has(entry.id)}
-                          onChange={(e) => toggle([entry.id], e.target.checked)}
+                          type="checkbox" className="w-6 h-6 shrink-0 accent-green-700" checked={selected.has(itemKey(entry))}
+                          onChange={(e) => toggle([itemKey(entry)], e.target.checked)}
                         />
                         <ItemRow entry={entry} need={needs.find((n) => n.id === entry.productId)} />
                       </label>
                     </li>
                   ))}
+                  {thingsHere.map((thing) => (
+                    <li key={thingKey(thing)}>
+                      <label className="flex items-center gap-4 min-h-14 font-medium text-gray-900 dark:text-white">
+                        <input
+                          type="checkbox" className="w-6 h-6 shrink-0 accent-green-700" checked={selected.has(thingKey(thing))}
+                          onChange={(e) => toggle([thingKey(thing)], e.target.checked)}
+                        />
+                        {thing.name}
+                      </label>
+                    </li>
+                  ))}
                 </ul>
               ) : (
-                <ItemList entries={items} needs={needs} actions={actions} />
+                <>
+                  {items.length > 0 && <ItemList entries={items} needs={needs} actions={actions} />}
+                  {thingsHere.length > 0 && (
+                    <p className="mt-2 text-gray-700 dark:text-gray-200">{thingsHere.map((n) => n.name).join(', ')}</p>
+                  )}
+                </>
               )}
             </section>
           )
         })}
       </div>
 
-      {entries.length === 0 && places.length === 0 && (
+      {!hasContents && places.length === 0 && (
         <p className="text-gray-500 dark:text-gray-400">{t('places.nothing_yet')}</p>
       )}
 
       {selected && selected.size > 0 && (
         <div className="sticky bottom-20 sm:bottom-4 z-30 mt-6 rounded-xl border border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 shadow-lg p-4 max-h-[50vh] overflow-y-auto">
           <h2 className="font-semibold text-gray-900 dark:text-white mb-3">{t('places.move_selected', { count: selected.size })}</h2>
-          <PlacePicker value={null} onChange={moveSelected} />
+          <PlacePicker value={null} onChange={(location) => void moveSelected(location)} />
         </div>
       )}
 
@@ -176,7 +212,7 @@ export default function PlacesPage() {
       {editing && (
         <PlaceSheet
           place={editing}
-          isEmpty={itemsAt(editing).length === 0 && !places.some((p) => p.inside && sameName(p.inside, editing.name))}
+          isEmpty={itemsAt(editing).length === 0 && thingsAt(editing).length === 0 && !places.some((p) => p.inside && sameName(p.inside, editing.name))}
           onClose={() => setEditing(null)}
         />
       )}

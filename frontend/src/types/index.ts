@@ -60,6 +60,8 @@ export interface Product {
   tracking?: Tracking
   answer?: Answer | null
   followsHousehold?: boolean
+  /** Where something with tracking CHECK is kept. An amount has a place on each stock entry instead */
+  location?: string | null
 }
 
 export interface StockEntry {

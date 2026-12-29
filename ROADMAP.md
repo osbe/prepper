@@ -10,15 +10,10 @@ The **web app** (`frontend/`). It is deployed, tested, works offline and install
 
 The **mobile app** (`mobile/`) is on hold: security updates only. It has no tests, is not deployed, and does the same job with a second copy of the sync code. Its best ideas are listed below. Once the web app has them, remove `mobile/`.
 
-## Now
-
-1. **Crisis view and printout.** What there is, where, and how long it lasts. Read-only and offline.
-   *Done when* someone who has never used the app can find food, water and light in the dark, with a dead phone.
-
 ## Later
 
-2. **Barcode scanning.** With the camera, to find an item already in the app. Looking up unknown items needs an outside service. *From mobile, where it is only simulated.*
-3. **Energy content of food**, for a better answer to how long it lasts.
+1. **Barcode scanning.** With the camera, to find an item already in the app. Looking up unknown items needs an outside service. *From mobile, where it is only simulated.*
+2. **Energy content of food**, for a better answer to how long it lasts.
 
 ## Not planned
 

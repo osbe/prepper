@@ -19,7 +19,7 @@ export function applyPlaceOps(places: Place[], ops: PendingOp[]): Place[] {
     if (op.type === 'SAVE_PLACE') {
       const { name, inside } = op.payload as { name: string; inside: string | null }
       findOrCreate(name).inside = inside ? findOrCreate(inside).name : null
-    } else if (op.type === 'ADD' || op.type === 'UPDATE' || op.type === 'MOVE') {
+    } else if (op.type === 'ADD' || op.type === 'UPDATE' || op.type === 'MOVE' || op.type === 'MOVE_PRODUCT') {
       const { location } = op.payload as { location?: string | null }
       if (location?.trim()) findOrCreate(location)
     }

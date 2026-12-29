@@ -11,6 +11,7 @@ import se.oskr.core.domain.Category;
 import se.oskr.core.service.ProductService;
 import se.oskr.core.service.StockService;
 import se.oskr.model.AnswerRequest;
+import se.oskr.model.MoveRequest;
 import se.oskr.model.ProductRequest;
 import se.oskr.model.StockEntryRequest;
 
@@ -61,6 +62,15 @@ public class ProductResource implements ProductsApi {
     var answer = body.getAnswer() != null ? Answer.valueOf(body.getAnswer().name()) : null;
     return productService
         .answer(id, answer)
+        .map(productMapper::toDto)
+        .orElseThrow(NotFoundException::new);
+  }
+
+  @Override
+  @RolesAllowed("admin")
+  public se.oskr.model.Product moveProduct(Long id, MoveRequest body) {
+    return productService
+        .move(id, body.getLocation())
         .map(productMapper::toDto)
         .orElseThrow(NotFoundException::new);
   }

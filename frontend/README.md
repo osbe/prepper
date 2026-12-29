@@ -31,6 +31,13 @@ Everything else on the checklist opens from there.
 ### Places
 Every item can have a place. A box is a place that stands in another place, so moving the box moves everything in it. Several items can be moved at once. New places can be added wherever a place is chosen.
 
+### Crisis
+Everything the household has, where it is and how long water and food last. It is read-only, works offline and can be printed. Light comes first.
+
+- **Water** is counted per person and day as in the checklist. Water past its date is left out.
+- **Food** is weighed against the checklist, so the number of days is a rough estimate. Food past its best before counts.
+- Things that are only ticked off, such as a torch, can have a place too. It is set on the checklist once the answer is "Have it", or on the Places page.
+
 ### Checking the supplies
 A round goes place by place: still here, another count, or gone. One tap can confirm a whole place. It works offline and several people can share it, since what counts as this round is everything checked in the last 30 days.
 
@@ -89,6 +96,7 @@ npm run preview   # serve the production build locally
 |------|------|
 | `/` | Checklist |
 | `/add` | Add items (admin). `?need=ID` chooses what they count towards |
+| `/crisis` | What there is, where, and how long it lasts. Printable |
 | `/check` | A round through the places, and reminder settings |
 | `/places` | Places, boxes and what is in them |
 | `/supplies` | Everything in store. `?by=need` groups by need, `?q=` searches |

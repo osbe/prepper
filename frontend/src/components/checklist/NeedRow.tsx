@@ -1,6 +1,8 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { Answer, Product } from '../../types'
+import { usePlaces } from '../../hooks/usePlaces'
+import { placeLabel } from '../places/placeLabel'
 import { formatNumber } from '../stock/amounts'
 import ProgressBar from '../ui/ProgressBar'
 import { EditIcon } from '../ui/icons'
@@ -13,10 +15,12 @@ interface Props {
   canWrite: boolean
   onAnswer: (answer: Answer) => void
   onEdit: () => void
+  onPlace: () => void
 }
 
-export default function NeedRow({ need, canWrite, onAnswer, onEdit }: Props) {
+export default function NeedRow({ need, canWrite, onAnswer, onEdit, onPlace }: Props) {
   const { t } = useTranslation()
+  const { data: places = [] } = usePlaces()
 
   const editButton = canWrite && (
     <button
@@ -57,6 +61,15 @@ export default function NeedRow({ need, canWrite, onAnswer, onEdit }: Props) {
             {need.answer ? t(`answers.${need.answer}`) : t('checklist.unanswered')}
           </p>
         )}
+        {need.answer === 'HAVE' && (canWrite ? (
+          <button onClick={onPlace} className="min-h-11 px-4 text-sm font-medium text-green-700 dark:text-green-400">
+            {need.location ? t('checklist.kept_in', { place: placeLabel(places, need.location) }) : t('checklist.set_place')}
+          </button>
+        ) : need.location && (
+          <p className="px-4 text-sm text-gray-500 dark:text-gray-400">
+            {t('checklist.kept_in', { place: placeLabel(places, need.location) })}
+          </p>
+        ))}
       </li>
     )
   }

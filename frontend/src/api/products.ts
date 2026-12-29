@@ -18,6 +18,9 @@ export const updateProduct = (id: number, payload: ProductPayload) =>
 export const answerProduct = (id: number, answer: Answer | null) =>
   client.put<Product>(`/products/${id}/answer`, { answer }).then((r) => r.data)
 
+export const moveProduct = (id: number, location: string | null) =>
+  client.put<Product>(`/products/${id}/place`, { location }).then((r) => r.data)
+
 export const deleteProduct = (id: number) =>
   client.delete(`/products/${id}`)
 

@@ -219,6 +219,7 @@ display strings. The backend never returns human-readable labels.
 | `PUT` | `/stock/{id}` | admin | Replaces all fields |
 | `POST` | `/stock/{id}/count-changes` | admin | `204`. Takes packages or puts them back |
 | `PUT` | `/stock/{id}/check` | admin | `{"checkedOn": "2026-12-29"}`. The latest date wins, so the order does not matter |
+| `PUT` | `/products/{id}/place` | admin | `{"location": "Hall"}`. Only for tracking `CHECK`, otherwise `400`. The product has it as `location` |
 | `PUT` | `/stock/{id}/place` | admin | Place only. `{"location": null}` for none |
 | `PATCH` | `/stock/{id}` | admin | Quantity per package only |
 | `DELETE` | `/stock/{id}` | admin | `204` |

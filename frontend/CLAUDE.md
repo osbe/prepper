@@ -35,6 +35,9 @@ An entry is `count` packages of `quantity` each. `count` can be missing in data 
 
 Places are referred to by **name**, so that a place added offline works before it has an ID. That is also why renaming and deleting need the server.
 
+### Copy on the device
+`offline/queryPersister.ts` saves the query cache, and it never gets too old to show: in a crisis it may be the only answer there is. `gcTime` is infinite in `queryClient.ts`, since a query that is dropped from memory is also missing from the next copy. Do not rely on `expiryStatus` in the crisis view; the server set it when there last was contact.
+
 ### Reminders
 `src/push/push.ts` turns notifications on and off for the device. `public/push-sw.js` is loaded into the generated service worker and shows them. It cannot use i18next, so it has its own texts in both languages. Its messages are defined by `PushMessage` in the backend.
 

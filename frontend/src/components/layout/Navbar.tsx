@@ -43,7 +43,7 @@ export default function Navbar() {
     }`
 
   return (
-    <nav className="bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
+    <nav className="print:hidden bg-white dark:bg-gray-900 border-b border-gray-200 dark:border-gray-700">
       <div className="max-w-5xl mx-auto px-4">
         <div className="flex items-center gap-2 h-14">
           <NavLink to="/" className="text-gray-900 dark:text-white font-bold text-lg mr-4 hover:text-green-600 dark:hover:text-green-500 transition-colors">
@@ -57,6 +57,9 @@ export default function Navbar() {
             </NavLink>
             <NavLink to="/places" className={linkClass}>
               {t('nav.places')}
+            </NavLink>
+            <NavLink to="/crisis" className={linkClass}>
+              {t('nav.crisis')}
             </NavLink>
             {canWrite && (
               <NavLink to="/add" className={linkClass}>

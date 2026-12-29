@@ -5,7 +5,9 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import java.util.List;
 import java.util.Optional;
+import se.oskr.core.domain.Answer;
 import se.oskr.core.domain.Place;
+import se.oskr.core.domain.Product;
 import se.oskr.core.domain.StockEntry;
 
 @ApplicationScoped
@@ -74,9 +76,13 @@ public class PlaceService {
   @Transactional
   public boolean delete(long id) {
     lock();
-    if (StockEntry.count("place.id", id) > 0 || Place.count("inside.id", id) > 0) {
+    if (StockEntry.count("place.id", id) > 0
+        || Place.count("inside.id", id) > 0
+        || Product.count("place.id = ?1 AND answer = ?2", id, Answer.HAVE) > 0) {
       throw new PlaceConflictException("The place is not empty");
     }
+    // Things that the household no longer has are not shown there, so they cannot be in the way
+    Product.update("place = null WHERE place.id = ?1", id);
     return Place.deleteById(id);
   }
 
