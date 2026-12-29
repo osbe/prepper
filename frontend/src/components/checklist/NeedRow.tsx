@@ -64,7 +64,7 @@ export default function NeedRow({ need, canWrite, onAnswer, onEdit }: Props) {
   const isNeeded = needStatus(need) !== 'not_needed'
   return (
     <li className="flex items-center gap-1 pl-4 pr-1 py-2">
-      <Link to={need.category === 'WATER' ? '/water' : `/food/${need.id}`} className="block flex-1 min-w-0 py-2">
+      <Link to={`/supplies/${need.id}`} className="block flex-1 min-w-0 py-2">
         <span className="flex items-baseline justify-between gap-3 mb-2">
           <span className="text-gray-900 dark:text-white">{need.name}</span>
           <span className="text-sm text-gray-500 dark:text-gray-400 shrink-0">

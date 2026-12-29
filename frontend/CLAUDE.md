@@ -31,7 +31,7 @@ Query-key namespaces: `['products', ...]`, `['stock', ...]`, `['places']` and `[
 `src/components/checklist/checklist.ts` decides a need's status and the progress; use it rather than comparing amounts in components. `starterNeeds.ts` holds the official advice that a new household starts from. The fields `area`, `tracking`, `answer` and `followsHousehold` can be missing in data cached by version 0.29 or older.
 
 ### Items and places
-An entry is `count` packages of `quantity` each. `count` can be missing in data cached by version 0.30 or older, which means one. Format amounts with `components/stock/amounts.ts`. `ItemForm` both adds and edits; `ItemList` shows items one can take from.
+An entry is `count` packages of `quantity` each. `count` can be missing in data cached by version 0.30 or older, which means one. Format amounts with `components/stock/amounts.ts`. `ItemForm` both adds and edits; `ItemList` shows items one can take from; the page renders `useItemActions().overlay` outside the lists, since a list can disappear when its last item is taken.
 
 Places are referred to by **name**, so that a place added offline works before it has an ID. That is also why renaming and deleting need the server.
 
@@ -49,7 +49,7 @@ Hide controls that change data behind `useCanWrite()`, and put routes for such p
 - `BackendStatusProvider` polls `/q/health/ready`.
 
 ### Routing
-All pages render inside `<Layout>` (Navbar + `<Outlet>`). Routes are defined in `src/App.tsx`. `FoodFormPage` doubles as create and edit — it detects edit mode by checking for `:id` param.
+All pages render inside `<Layout>` (Navbar + `<Outlet>`). Routes are defined in `src/App.tsx`. Needs are added and edited in `NeedSheet`, items in `ItemForm`.
 
 ### i18n
 Swedish (`sv`) is the default language; English (`en`) is available. Language is persisted in `localStorage` under `prepper-lang`.

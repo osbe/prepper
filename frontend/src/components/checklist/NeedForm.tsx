@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Area, Product, ProductPayload, Tracking, Unit } from '../../types'
-import { AREAS, UNITS } from '../../types'
+import type { Area, Category, Product, ProductPayload, Tracking, Unit } from '../../types'
+import { AREAS, FOOD_CATEGORIES, UNITS } from '../../types'
 import { errorClass, inputClass, labelClass, submitClass } from '../ui/formClasses'
+import { useHousehold } from '../../hooks/useHousehold'
+import { formatNumber } from '../stock/amounts'
 import { areaOf } from './checklist'
 
 interface Props {
@@ -20,7 +22,24 @@ export default function NeedForm({ initial, onSubmit, isLoading, error }: Props)
   const [unit, setUnit] = useState<Unit>(initial?.unit ?? 'PIECES')
   const [target, setTarget] = useState(initial ? String(initial.targetQuantity) : '')
   const [follows, setFollows] = useState(initial?.followsHousehold ?? false)
+  const [kind, setKind] = useState<Category>(
+    initial && FOOD_CATEGORIES.includes(initial.category) ? initial.category : 'PRESERVED_FOOD')
+  const { data: household } = useHousehold()
   const isAmount = tracking === 'AMOUNT'
+
+  // The category decides which advice an old item gets
+  const category = (): Category => {
+    if (isAmount && area === 'FOOD') return kind
+    if (isAmount && area === 'WATER') return 'WATER'
+    const kept = initial?.category ?? 'OTHER'
+    return kept === 'WATER' || FOOD_CATEGORIES.includes(kept) ? 'OTHER' : kept
+  }
+  const chooseArea = (value: Area) => {
+    setArea(value)
+    if (!initial && value === 'WATER') setUnit('LITERS')
+    if (!initial && value === 'FOOD') setUnit('KG')
+  }
+  const perPersonDay = household && Number(target) / (household.people * household.days)
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -28,7 +47,7 @@ export default function NeedForm({ initial, onSubmit, isLoading, error }: Props)
       name: name.trim(),
       area,
       tracking,
-      category: initial?.category ?? (isAmount && area === 'FOOD' ? 'PRESERVED_FOOD' : 'OTHER'),
+      category: category(),
       unit,
       targetQuantity: isAmount ? Number(target) : 0,
       followsHousehold: isAmount && follows,
@@ -48,7 +67,7 @@ export default function NeedForm({ initial, onSubmit, isLoading, error }: Props)
       </label>
       <label className={labelClass}>
         {t('checklist.area_label')}
-        <select className={inputClass} value={area} onChange={(e) => setArea(e.target.value as Area)}>
+        <select className={inputClass} value={area} onChange={(e) => chooseArea(e.target.value as Area)}>
           {AREAS.map((a) => <option key={a} value={a}>{t(`areas.${a}`)}</option>)}
         </select>
       </label>
@@ -68,6 +87,14 @@ export default function NeedForm({ initial, onSubmit, isLoading, error }: Props)
       )}
       {isAmount && (
         <>
+          {area === 'FOOD' && (
+            <label className={labelClass}>
+              {t('product_form.category_label')}
+              <select className={inputClass} value={kind} onChange={(e) => setKind(e.target.value as Category)}>
+                {FOOD_CATEGORIES.map((c) => <option key={c} value={c}>{t(`categories.${c}`)}</option>)}
+              </select>
+            </label>
+          )}
           <div className="grid grid-cols-2 gap-4">
             <label className={labelClass}>
               {t('product_form.target_qty_label')}
@@ -83,6 +110,11 @@ export default function NeedForm({ initial, onSubmit, isLoading, error }: Props)
               </select>
             </label>
           </div>
+          {area === 'WATER' && unit === 'LITERS' && !!perPersonDay && (
+            <p className="text-sm text-gray-500 dark:text-gray-400">
+              {t('checklist.liters_per_day', { liters: formatNumber(perPersonDay) })}
+            </p>
+          )}
           <FollowsHousehold checked={follows} onChange={setFollows} />
         </>
       )}
@@ -93,7 +125,7 @@ export default function NeedForm({ initial, onSubmit, isLoading, error }: Props)
   )
 }
 
-export function FollowsHousehold({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
+function FollowsHousehold({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
   const { t } = useTranslation()
   return (
     <label className="flex items-center gap-3 min-h-11 text-gray-900 dark:text-white">

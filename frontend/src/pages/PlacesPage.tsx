@@ -1,11 +1,13 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
-import type { Place, StockEntry } from '../types'
+import type { Place } from '../types'
 import { useAllStock, useProducts } from '../hooks/useProducts'
 import { useMoveStock } from '../hooks/useStock'
 import { usePlaces, useSavePlace } from '../hooks/usePlaces'
 import { useCanWrite } from '../context/useAuth'
 import { sameName } from '../offline/applyPlaceOps'
+import { useItemActions } from '../hooks/useItemActions'
+import { byDate } from '../components/supplies/supplies'
 import { placeLabel } from '../components/places/placeLabel'
 import PlacePicker from '../components/places/PlacePicker'
 import PlaceSheet from '../components/places/PlaceSheet'
@@ -15,8 +17,6 @@ import BottomSheet from '../components/ui/BottomSheet'
 import Toast from '../components/ui/Toast'
 import { chipClass } from '../components/ui/formClasses'
 import { EditIcon } from '../components/ui/icons'
-
-const byDate = (a: StockEntry, b: StockEntry) => (a.expiryDate ?? '9').localeCompare(b.expiryDate ?? '9')
 
 /** Every place followed by the boxes in it. */
 function inOrder(places: Place[]): Place[] {
@@ -34,6 +34,7 @@ export default function PlacesPage() {
   const { entries, isLoading: stockLoading, isError: stockError } = useAllStock()
   const move = useMoveStock()
   const savePlace = useSavePlace()
+  const actions = useItemActions(needs)
 
   const [selected, setSelected] = useState<Set<number> | null>(null)
   const [movingBox, setMovingBox] = useState<Place | null>(null)
@@ -150,7 +151,7 @@ export default function PlacesPage() {
                   ))}
                 </ul>
               ) : (
-                <ItemList entries={items} needs={needs} />
+                <ItemList entries={items} needs={needs} actions={actions} />
               )}
             </section>
           )
@@ -181,6 +182,7 @@ export default function PlacesPage() {
           onClose={() => setEditing(null)}
         />
       )}
+      {actions.overlay}
       {moved && (
         <Toast
           key={moved.message} message={moved.message} actionLabel={t('common.undo')}

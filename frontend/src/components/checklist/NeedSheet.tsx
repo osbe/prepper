@@ -7,8 +7,15 @@ import ConfirmDialog from '../ui/ConfirmDialog'
 import { secondaryClass } from '../ui/formClasses'
 import NeedForm from './NeedForm'
 
+interface Props {
+  need?: Product
+  onClose: () => void
+  /** Called instead of onClose when the need is gone */
+  onDeleted?: () => void
+}
+
 /** Adds a need, or edits the given one. */
-export default function NeedSheet({ need, onClose }: { need?: Product; onClose: () => void }) {
+export default function NeedSheet({ need, onClose, onDeleted = onClose }: Props) {
   const { t } = useTranslation()
   const create = useCreateProduct()
   const update = useUpdateProduct(need?.id ?? 0)
@@ -17,11 +24,11 @@ export default function NeedSheet({ need, onClose }: { need?: Product; onClose: 
   const [isDeleting, setIsDeleting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const run = async (change: Promise<unknown>) => {
+  const run = async (change: Promise<unknown>, onDone = onClose) => {
     setError(null)
     try {
       await change
-      onClose()
+      onDone()
     } catch (e: unknown) {
       setIsDeleting(false)
       setError(e instanceof Error ? e.message : t('errors.something_went_wrong'))
@@ -35,7 +42,7 @@ export default function NeedSheet({ need, onClose }: { need?: Product; onClose: 
         message={t(need.tracking === 'CHECK' ? 'checklist.delete_confirm' : 'checklist.delete_amount_confirm', { name: need.name })}
         confirmLabel={t('common.delete')}
         danger
-        onConfirm={() => void run(remove.mutateAsync(need.id))}
+        onConfirm={() => void run(remove.mutateAsync(need.id), onDeleted)}
         onCancel={() => setIsDeleting(false)}
       />
     )

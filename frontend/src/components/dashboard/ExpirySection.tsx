@@ -23,11 +23,10 @@ function StockAlertRow({
   const { data: places = [] } = usePlaces()
   const borderColor = color === 'red' ? 'border-red-500' : 'border-yellow-500'
   const actionColor = color === 'red' ? 'text-red-600 dark:text-red-400' : 'text-yellow-600 dark:text-yellow-400'
-  const href = product?.category === 'WATER' ? '/water' : `/food/${entry.productId}`
 
   return (
     <Link
-      to={href}
+      to={`/supplies/${entry.productId}`}
       className={`block border-l-4 ${borderColor} bg-white dark:bg-gray-800 rounded-r-lg px-4 py-3`}
     >
       <p className="font-medium text-gray-900 dark:text-white">

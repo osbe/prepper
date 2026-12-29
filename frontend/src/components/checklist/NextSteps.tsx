@@ -6,14 +6,14 @@ import { areaOf, groupByArea, needStatus } from './checklist'
 interface Props {
   products: Product[]
   expired: StockEntry[]
-  onShowWater: () => void
+  onShowNeed: (need: Product) => void
   onShowExpired: () => void
   onShowArea: (area: Area) => void
 }
 
 const MAX_NAMES = 3
 
-export default function NextSteps({ products, expired, onShowWater, onShowExpired, onShowArea }: Props) {
+export default function NextSteps({ products, expired, onShowNeed, onShowExpired, onShowArea }: Props) {
   const { t } = useTranslation()
   const names = (list: string[]) =>
     list.slice(0, MAX_NAMES).join(', ') + (list.length > MAX_NAMES ? '…' : '')
@@ -34,7 +34,7 @@ export default function NextSteps({ products, expired, onShowWater, onShowExpire
       detail: t('next.water_detail', {
         amount: formatNumber(water.targetQuantity - water.currentStock), unit: t(`units.${water.unit}`),
       }),
-      onClick: onShowWater,
+      onClick: () => onShowNeed(water),
     },
     expired.length > 0 && {
       key: 'expired',

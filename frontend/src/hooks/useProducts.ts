@@ -86,6 +86,7 @@ export const useProducts = (category?: Category) => {
 
 export const useProduct = (id: number) => {
   const qc = useQueryClient()
+  const withQueued = async (product: Product) => (await withPendingStock([product], qc))[0]
   return useQuery({
     queryKey: ['products', id],
     queryFn: async () => {
@@ -103,17 +104,17 @@ export const useProduct = (id: number) => {
       }
 
       try {
-        return await getProduct(id)
+        return await withQueued(await getProduct(id))
       } catch (e) {
         if (!isBackendUnreachable(e)) throw e
         const prev = qc.getQueryData<Product>(['products', id])
-        if (prev) return prev
+        if (prev) return withQueued(prev)
         // Scan product list caches to find the product
         const allQueries = qc.getQueriesData<Product[]>({ queryKey: ['products'] })
         for (const [, data] of allQueries) {
           if (Array.isArray(data)) {
             const found = data.find((p) => p.id === id)
-            if (found) return found
+            if (found) return withQueued(found)
           }
         }
         throw e

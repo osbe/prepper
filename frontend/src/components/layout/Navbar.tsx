@@ -52,14 +52,11 @@ export default function Navbar() {
 
           {/* Desktop nav links */}
           <div className="hidden sm:flex items-center gap-1">
-            <NavLink to="/food" className={linkClass}>
-              🥫 {t('nav.products')}
-            </NavLink>
-            <NavLink to="/water" className={linkClass}>
-              💧 {t('nav.water')}
+            <NavLink to="/supplies" className={linkClass}>
+              {t('nav.supplies')}
             </NavLink>
             <NavLink to="/places" className={linkClass}>
-              📦 {t('nav.places')}
+              {t('nav.places')}
             </NavLink>
             {canWrite && (
               <NavLink to="/add" className={linkClass}>

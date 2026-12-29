@@ -112,7 +112,7 @@ export default function ChecklistPage() {
           <NextSteps
             products={products}
             expired={expired}
-            onShowWater={() => navigate('/water')}
+            onShowNeed={(need) => navigate(`/supplies/${need.id}`)}
             onShowExpired={() => scrollTo('expired')}
             onShowArea={showArea}
           />

@@ -1,4 +1,4 @@
-import { BrowserRouter, Navigate, Outlet, Routes, Route } from 'react-router-dom'
+import { BrowserRouter, Navigate, Outlet, Routes, Route, useParams } from 'react-router-dom'
 import { QueryClientProvider } from '@tanstack/react-query'
 import { queryClient } from './queryClient'
 import { BackendStatusProvider } from './context/BackendStatusProvider'
@@ -8,14 +8,15 @@ import { SyncProvider } from './context/SyncProvider'
 import { ThemeProvider } from './context/ThemeProvider'
 import Layout from './components/layout/Layout'
 import ChecklistPage from './pages/ChecklistPage'
-import FoodListPage from './pages/FoodListPage'
-import FoodDetailPage from './pages/FoodDetailPage'
-import FoodFormPage from './pages/FoodFormPage'
-import WaterPage from './pages/WaterPage'
-import WaterEditPage from './pages/WaterEditPage'
+import SuppliesPage from './pages/SuppliesPage'
+import NeedPage from './pages/NeedPage'
 import AddPage from './pages/AddPage'
 import PlacesPage from './pages/PlacesPage'
 import NotFoundPage from './pages/NotFoundPage'
+
+function OldNeedPage() {
+  return <Navigate to={`/supplies/${useParams().id}`} replace />
+}
 
 function RequireWrite() {
   return useCanWrite() ? <Outlet /> : <Navigate to="/" replace />
@@ -32,16 +33,16 @@ export default function App() {
             <Routes>
               <Route element={<Layout />}>
                 <Route index element={<ChecklistPage />} />
-                <Route path="food" element={<FoodListPage />} />
-                <Route path="food/:id" element={<FoodDetailPage />} />
-                <Route path="water" element={<WaterPage />} />
+                <Route path="supplies" element={<SuppliesPage />} />
+                <Route path="supplies/:id" element={<NeedPage />} />
                 <Route path="places" element={<PlacesPage />} />
                 <Route element={<RequireWrite />}>
                   <Route path="add" element={<AddPage />} />
-                  <Route path="food/new" element={<FoodFormPage />} />
-                  <Route path="food/:id/edit" element={<FoodFormPage />} />
-                  <Route path="water/edit" element={<WaterEditPage />} />
                 </Route>
+                {/* Pages up to version 0.31, which people may have saved */}
+                <Route path="food/:id/*" element={<OldNeedPage />} />
+                <Route path="food" element={<Navigate to="/supplies?by=need" replace />} />
+                <Route path="water/*" element={<Navigate to="/supplies?by=need" replace />} />
                 <Route path="*" element={<NotFoundPage />} />
               </Route>
             </Routes>

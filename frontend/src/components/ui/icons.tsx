@@ -17,27 +17,6 @@ export function EditIcon({ className = 'w-4 h-4 shrink-0' }: { className?: strin
   )
 }
 
-export function TrashIcon({ className = 'w-4 h-4 shrink-0' }: { className?: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <polyline points="3 6 5 6 21 6" />
-      <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-      <path d="M10 11v6M14 11v6" />
-      <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-    </svg>
-  )
-}
-
 export function HomeIcon({ className = 'w-5 h-5 shrink-0' }: { className?: string }) {
   return (
     <svg
@@ -52,42 +31,6 @@ export function HomeIcon({ className = 'w-5 h-5 shrink-0' }: { className?: strin
     >
       <path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" />
       <polyline points="9 22 9 12 15 12 15 22" />
-    </svg>
-  )
-}
-
-export function FoodIcon({ className = 'w-5 h-5 shrink-0' }: { className?: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <path d="M3 6h18" />
-      <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6" />
-      <path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-    </svg>
-  )
-}
-
-export function WaterIcon({ className = 'w-5 h-5 shrink-0' }: { className?: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth={2}
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <path d="M12 2C12 2 5 10 5 15a7 7 0 0 0 14 0c0-5-7-13-7-13z" />
     </svg>
   )
 }
@@ -124,6 +67,24 @@ export function PlacesIcon({ className = 'w-5 h-5 shrink-0' }: { className?: str
     >
       <path d="M21 8l-9-5-9 5v8l9 5 9-5z" />
       <path d="M3 8l9 5 9-5M12 13v8" />
+    </svg>
+  )
+}
+
+export function SuppliesIcon({ className = 'w-5 h-5 shrink-0' }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M4 3v18M20 3v18M4 11h16M4 19h16" />
+      <path d="M7 11V6h4v5M14 11V7h3v4M8 19v-4h6v4" />
     </svg>
   )
 }

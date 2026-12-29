@@ -12,18 +12,17 @@ The **mobile app** (`mobile/`) is on hold: security updates only. It has no test
 
 ## Now
 
-1. **Supplies.** One list of everything, by date or need, with search. Replaces the food and water pages. The list by place exists.
-   *Done when* any item is found in one list.
+1. **Check round and reminder.** Place by place, one tap per item, and a message when it is time again. To decide: email, phone notification or something else.
+   *Done when* a round of the whole house takes a few minutes, and nobody has to remember when to do it.
 
 ## Next
 
-2. **Check round and reminder.** Place by place, one tap per item, and a message when it is time again. To decide: email, phone notification or something else.
-3. **Crisis view and printout.** What there is, where, and how long it lasts. Read-only and offline.
+2. **Crisis view and printout.** What there is, where, and how long it lasts. Read-only and offline.
 
 ## Later
 
-4. **Barcode scanning.** With the camera, to find an item already in the app. Looking up unknown items needs an outside service. *From mobile, where it is only simulated.*
-5. **Energy content of food**, for a better answer to how long it lasts.
+3. **Barcode scanning.** With the camera, to find an item already in the app. Looking up unknown items needs an outside service. *From mobile, where it is only simulated.*
+4. **Energy content of food**, for a better answer to how long it lasts.
 
 ## Not planned
 

@@ -31,8 +31,10 @@ Everything else on the checklist opens from there.
 ### Places
 Every item can have a place. A box is a place that stands in another place, so moving the box moves everything in it. Several items can be moved at once. New places can be added wherever a place is chosen.
 
-### Water tracking
-Water is a single product with its own page. The first visit asks for a target; after that, items work the same as food. The date is suggested half a year ahead, as a reminder to change the water. Days of supply are not calculated.
+### Supplies
+Everything in one list: by date, with what to eat first at the top, or by need, with how much there is of each. Search finds items by name, note, need, kind of food, place or box.
+
+Water works like any other need. When water is added, a date half a year ahead is suggested as a reminder to change it.
 
 ### Working offline
 The app can be installed as a PWA, and opens without a connection once you have logged in on the device.
@@ -83,12 +85,9 @@ npm run preview   # serve the production build locally
 | `/` | Checklist |
 | `/add` | Add items (admin). `?need=ID` chooses what they count towards |
 | `/places` | Places, boxes and what is in them |
-| `/food` | Food product list with category filter |
-| `/food/new` | Create food product (admin) |
-| `/food/:id` | Product detail and its items |
-| `/food/:id/edit` | Edit food product (admin) |
-| `/water` | Water detail page (singleton product) |
-| `/water/edit` | Edit water product (admin) |
+| `/supplies` | Everything in store. `?by=need` groups by need, `?q=` searches |
+| `/supplies/:id` | One need and its items |
+| `/food`, `/water` | Lead to `/supplies`, for links saved before version 0.32 |
 
 ## Docker
 
