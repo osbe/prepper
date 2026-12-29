@@ -83,7 +83,7 @@ These are computed by the backend and are not configurable:
 
 - **Low stock** (`GET /stock/low`) means current stock is **below 25% of the product's target quantity**. Results are sorted by fill ratio, emptiest first. A product with a target quantity of `0` is never low — nothing is below zero — so it never appears here even with no stock at all.
 - **`expiryStatus`** on a stock entry is `EXPIRED` once the expiry date has passed, `APPROACHING` when it falls within the next **30 days**, and `null` otherwise. It is intended to be combined with the product category as an i18n key by the frontend, e.g. `action.WATER.APPROACHING`.
-- `expiryDate` is **required** when creating or replacing a stock entry, so entries made through the API always have one. The column itself is nullable; should a null-expiry row exist, it sorts last in `GET /products/{id}/stock` and appears in neither `/stock/expired` nor `/stock/expiring`.
+- `expiryDate` is **required** when creating or replacing a stock entry, so entries made through the API always have one. The database requires it too.
 - `/stock/expired` and `/stock/expiring` never overlap: an entry expiring **today** counts as expiring, not expired. Both are ordered oldest expiry first.
 - Deleting a product cascades to every stock entry belonging to it.
 
@@ -114,7 +114,7 @@ HTTP settings (login, CORS, proxy headers) are in `rest/src/main/resources/META-
 
 ### Database
 
-PostgreSQL via Hibernate ORM Panache. The schema is managed with `quarkus.hibernate-orm.database.generation=update`, so it evolves in place rather than being recreated; override with `DB_SCHEMA_GENERATION` in prod. There is no seed data — `import.sql` is intentionally empty, and stock is added through the API.
+PostgreSQL via Hibernate ORM Panache. Flyway owns the schema: the files in `core/src/main/resources/db/migration/` run in order at startup. Hibernate only checks that the result fits the entities and refuses to start otherwise. To change an entity or an enum, add a new `V<n>__<what>.sql`; never edit one that has been released. There is no seed data — `import.sql` is intentionally empty, and stock is added through the API.
 
 ## Development
 
@@ -139,7 +139,6 @@ PostgreSQL via Hibernate ORM Panache. The schema is managed with `quarkus.hibern
 | `DB_URL` | prod | JDBC URL, e.g. `jdbc:postgresql://host:5432/prepper` |
 | `DB_USER` | prod | Database username |
 | `DB_PASSWORD` | prod | Database password |
-| `DB_SCHEMA_GENERATION` | prod | Hibernate schema mode, defaults to `update`. Set through the chart's `db.schemaGeneration` value when deploying with Helm |
 | `APP_ADMIN_PASSWORD` | all | Seeded admin password, defaults to `admin` |
 | `APP_USER_PASSWORD` | all | Seeded user password, defaults to `user` |
 | `APP_SESSION_KEY` | all | Encrypts the web app's session cookie, at least 16 characters. If it is not set, a new one is made at every start and everyone has to log in again. The chart generates it |

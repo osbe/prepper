@@ -3,44 +3,20 @@ import { useNavigate, useParams, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useProduct, useProductStock, useDeleteProduct, useAddStockEntry } from '../hooks/useProducts'
 import { usePatchStock, useDeleteStock, useUpdateStock } from '../hooks/useStock'
-import type { StockEntry, StockEntryPayload } from '../types'
+import type { StockEntryPayload } from '../types'
 import { useUndoStockDelete } from '../hooks/useUndoStockDelete'
 import { usePendingOps } from '../hooks/usePendingOps'
 import { useSync } from '../context/useSync'
 import { useCanWrite } from '../context/useAuth'
 import StockEntryRow from '../components/stock/StockEntryRow'
 import { formatNumber } from '../components/stock/unitStep'
+import { groupStockEntries } from '../components/stock/groupStockEntries'
+import type { GroupedEntry } from '../components/stock/groupStockEntries'
 import StockEntryForm from '../components/stock/StockEntryForm'
 import ConfirmDialog from '../components/ui/ConfirmDialog'
 import BottomSheet from '../components/ui/BottomSheet'
 import Toast from '../components/ui/Toast'
 import { EditIcon, TrashIcon } from '../components/ui/icons'
-
-interface GroupedEntry {
-  entries: StockEntry[]
-  representative: StockEntry
-  count: number
-}
-
-function groupStockEntries(stock: StockEntry[]): GroupedEntry[] {
-  const map = new Map<string, StockEntry[]>()
-  for (const e of stock) {
-    const key = `${e.quantity}|${e.subType ?? ''}|${e.expiryDate ?? ''}|${e.location ?? ''}`
-    const group = map.get(key) ?? []
-    group.push(e)
-    map.set(key, group)
-  }
-  return Array.from(map.values())
-    .map(entries => ({ entries, representative: entries[0], count: entries.length }))
-    .sort((a, b) => {
-      const dateA = a.representative.expiryDate
-      const dateB = b.representative.expiryDate
-      if (!dateA && !dateB) return 0
-      if (!dateA) return 1
-      if (!dateB) return -1
-      return dateA.localeCompare(dateB)
-    })
-}
 
 interface Props {
   forceId?: number

@@ -176,7 +176,6 @@ The `infrastructure` repo holds the `HelmRelease`s for the whole stack. Flux ins
 | `db.password` | `CHANGEME` | Database password |
 | `db.name` | `prepper` | Database name |
 | `db.createSecret` | `true` | Render the DB credentials Secret from these values |
-| `db.schemaGeneration` | `update` | Hibernate schema mode (`DB_SCHEMA_GENERATION`) — `update`, `validate`, `none`, `drop-and-create` |
 | `auth.adminPassword` | `CHANGEME` | Password for the seeded admin user |
 | `auth.userPassword` | `CHANGEME` | Password for the seeded regular user |
 | `auth.createSecret` | `true` | Render the auth Secret from these values |
@@ -195,6 +194,8 @@ The session key for the web app's login is derived from a random seed, `db.passw
 
 The proxy in front must pass on `Host` and set `X-Forwarded-Proto`, replacing any value the client sent. The backend trusts these headers, so do not expose its Service directly.
 
+The database schema is updated by the application itself at startup (Flyway). Take a backup before upgrading; there is no automatic way back.
+
 ## Chart structure
 
 ```
@@ -207,5 +208,5 @@ app/helm/
     service.yaml               ← ClusterIP on port 8080
     secret.yaml                ← DB credentials (rendered when db.createSecret: true)
     auth-secret.yaml           ← seeded user passwords, session key (rendered when auth.createSecret: true)
-    configmap.yaml             ← DB_URL, DB_SCHEMA_GENERATION, QUARKUS_HTTP_AUTH_BASIC, CORS_ORIGINS
+    configmap.yaml             ← DB_URL, QUARKUS_HTTP_AUTH_BASIC, CORS_ORIGINS
 ```

@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { useExpiredStock, useExpiringStock, useLowStock } from '../hooks/useStock'
 import { useProducts } from '../hooks/useProducts'
 import { useBackendStatus } from '../context/useBackendStatus'
+import { groupStockEntries } from '../components/stock/groupStockEntries'
 import type { StockEntry, Product } from '../types'
 import { NO_EXPIRY_DATE } from '../types'
 import { Link } from 'react-router-dom'
@@ -12,16 +13,19 @@ import { formatNumber } from '../components/stock/unitStep'
 
 function StockAlertRow({
   entry,
+  count,
   products,
   color,
 }: {
   entry: StockEntry
+  count: number
   products: Product[]
   color: 'red' | 'yellow'
 }) {
   const { t } = useTranslation()
   const formatDate = useFormatDate()
   const product = products.find((p) => p.id === entry.productId)
+  const groupName = product?.name ?? t('dashboard.product_fallback', { id: entry.productId })
   const unit = product ? t(`units.${product.unit}`) : ''
   const borderColor = color === 'red' ? 'border-red-500' : 'border-yellow-500'
   const actionColor = color === 'red' ? 'text-red-600 dark:text-red-400' : 'text-yellow-600 dark:text-yellow-400'
@@ -33,10 +37,11 @@ function StockAlertRow({
       className={`block border-l-4 ${borderColor} bg-white dark:bg-gray-800 rounded-r-lg px-4 py-3`}
     >
       <p className="font-medium text-gray-900 dark:text-white">
-        {product?.name ?? t('dashboard.product_fallback', { id: entry.productId })}
+        {entry.subType ?? groupName}
       </p>
       <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
-        {formatNumber(entry.quantity)} {unit}{entry.expiryDate && entry.expiryDate !== NO_EXPIRY_DATE && ` · ${t('dashboard.expires', { date: formatDate(entry.expiryDate) })}`}
+        {entry.subType && `${groupName} · `}
+        {count > 1 && `${count} × `}{formatNumber(entry.quantity)} {unit}{entry.expiryDate && entry.expiryDate !== NO_EXPIRY_DATE && ` · ${t('dashboard.expires', { date: formatDate(entry.expiryDate) })}`}
         {entry.location && ` · ${entry.location}`}
       </p>
       {entry.expiryStatus && product && (
@@ -120,8 +125,8 @@ export default function DashboardPage() {
             {t('dashboard.expired_heading', { count: expired.length })}
           </h2>
           <div className="space-y-2">
-            {expired.map((e) => (
-              <StockAlertRow key={e.id} entry={e} products={products} color="red" />
+            {groupStockEntries(expired).map(({ representative: e, count }) => (
+              <StockAlertRow key={e.id} entry={e} count={count} products={products} color="red" />
             ))}
           </div>
         </section>
@@ -137,8 +142,8 @@ export default function DashboardPage() {
             {t('dashboard.expiring_heading', { count: expiring.length })}
           </h2>
           <div className="space-y-2">
-            {expiring.map((e) => (
-              <StockAlertRow key={e.id} entry={e} products={products} color="yellow" />
+            {groupStockEntries(expiring).map(({ representative: e, count }) => (
+              <StockAlertRow key={e.id} entry={e} count={count} products={products} color="yellow" />
             ))}
           </div>
         </section>

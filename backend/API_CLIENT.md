@@ -250,9 +250,6 @@ client** — a second implementation will disagree with the server at the bounda
   constant in `Category.java`, the same for every category.
 - **`/stock/expired` and `/stock/expiring` never overlap.** An entry expiring *today* counts as
   expiring, not expired. Both are ordered oldest expiry first.
-- An entry with a null `expiryDate` sorts last in `GET /products/{id}/stock` and appears in
-  neither report. The API will not let you create one — `expiryDate` is required — so this only
-  matters for rows predating that rule.
 - The web app stores "does not expire" as `9999-12-31`, since a date is required. The server does
   not treat that date specially; show it as "no expiry", and send it for such items.
 - Deleting a product deletes all of its stock entries.

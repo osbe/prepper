@@ -60,6 +60,7 @@ export default function StockEntryForm({ unit, onSubmit, isLoading, error, hideE
   const [expiryYear, setExpiryYear] = useState(initYear)
   const [expiryMonth, setExpiryMonth] = useState(initMonth)
   const [expiryDay, setExpiryDay] = useState(initDay)
+  const [noExpiry, setNoExpiry] = useState(initialValues?.expiryDate === NO_EXPIRY_DATE)
   const [location, setLocation] = useState(initialValues?.location ?? '')
   const [showOptional, setShowOptional] = useState(!!initialValues?.location)
 
@@ -73,10 +74,16 @@ export default function StockEntryForm({ unit, onSubmit, isLoading, error, hideE
     if (expiryDay && parseInt(expiryDay) > daysInMonth(expiryYear, e.target.value)) setExpiryDay('')
   }
 
-  const expiryDateValue =
-    expiryYear && expiryMonth && expiryDay
-      ? `${expiryYear}-${expiryMonth.padStart(2, '0')}-${expiryDay.padStart(2, '0')}`
-      : null
+  // Many packages only say month and year, which means the end of that month
+  const day = expiryDay || String(daysInMonth(expiryYear, expiryMonth))
+  const expiryDateValue = noExpiry
+    ? NO_EXPIRY_DATE
+    : `${expiryYear}-${expiryMonth.padStart(2, '0')}-${day.padStart(2, '0')}`
+
+  // An item being edited may have passed its date in an earlier year
+  const thisYear = new Date().getFullYear()
+  const firstYear = Math.min(thisYear - 1, parseInt(initYear) || thisYear)
+  const years = Array.from({ length: thisYear + 30 - firstYear + 1 }, (_, i) => firstYear + i)
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
@@ -84,7 +91,7 @@ export default function StockEntryForm({ unit, onSubmit, isLoading, error, hideE
       quantity: parseFloat(quantity),
       subType: showSubType ? (subType.trim() || null) : undefined,
       purchasedDate: purchasedDate || null,
-      expiryDate: hideExpiryDate ? getExpiryDate(purchasedDate || today(), 6) : (expiryDateValue ?? NO_EXPIRY_DATE),
+      expiryDate: hideExpiryDate ? getExpiryDate(purchasedDate || today(), 6) : expiryDateValue,
       location: location.trim() || null,
       notes: null,
     }, mode === 'add' && multiMode ? count : 1)
@@ -181,20 +188,24 @@ export default function StockEntryForm({ unit, onSubmit, isLoading, error, hideE
 
       {!hideExpiryDate && (
         <div>
-          <label className="block text-sm text-gray-500 dark:text-gray-400 mb-1">{t('stock_form.expiry_date_label')}</label>
-          <div className="flex gap-2">
+          <span className="block text-sm text-gray-500 dark:text-gray-400 mb-1">{t('stock_form.expiry_date_label')}</span>
+          {!noExpiry && <div className="flex gap-2">
             <select
               className={`${selectClass} w-[5.5rem] shrink-0`}
+              aria-label={t('stock_form.year')}
+              required
               value={expiryYear}
               onChange={handleYearChange}
             >
               <option value="">—</option>
-              {Array.from({ length: 31 }, (_, i) => new Date().getFullYear() + i).map(y => (
+              {years.map(y => (
                 <option key={y} value={String(y)}>{y}</option>
               ))}
             </select>
             <select
               className={`${selectClass} flex-1`}
+              aria-label={t('stock_form.month')}
+              required
               value={expiryMonth}
               onChange={handleMonthChange}
             >
@@ -205,6 +216,7 @@ export default function StockEntryForm({ unit, onSubmit, isLoading, error, hideE
             </select>
             <select
               className={`${selectClass} w-[4.5rem] shrink-0`}
+              aria-label={t('stock_form.day')}
               value={expiryDay}
               onChange={(e) => setExpiryDay(e.target.value)}
             >
@@ -213,7 +225,17 @@ export default function StockEntryForm({ unit, onSubmit, isLoading, error, hideE
                 <option key={d} value={String(d)}>{d}</option>
               ))}
             </select>
-          </div>
+          </div>}
+          {!noExpiry && <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">{t('stock_form.day_hint')}</p>}
+          <label className="mt-3 flex items-center gap-2 text-sm text-gray-700 dark:text-gray-300 cursor-pointer select-none">
+            <input
+              type="checkbox"
+              checked={noExpiry}
+              onChange={e => setNoExpiry(e.target.checked)}
+              className="w-4 h-4 rounded accent-green-500"
+            />
+            {t('stock_form.no_expiry_label')}
+          </label>
         </div>
       )}
 

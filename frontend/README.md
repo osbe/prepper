@@ -27,7 +27,7 @@ Every product holds individual stock entries — one per purchase batch. Each en
 - Storage location
 - Free-text notes
 
-Add, edit, use and delete entries from the product detail page. An entry that does not expire is saved with the date `9999-12-31`. Expiry status is color-coded inline.
+Add, edit, use and delete entries from the product detail page. A date is required unless you tick that there is none; month and year are enough. An entry without a date is saved as `9999-12-31`. Expiry status is color-coded inline.
 
 ### Water tracking
 Water is a single product with its own page. The first visit asks for a target; after that, batches work the same as food. Days of supply are not calculated.

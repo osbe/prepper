@@ -44,7 +44,7 @@ Multi-module Maven project with a strict layered separation:
 
 PostgreSQL, accessed via Hibernate ORM Panache. In dev/test mode, Quarkus Dev Services automatically starts a PostgreSQL container — no local database setup needed.
 
-Schema is managed with `quarkus.hibernate-orm.database.generation=update`, so it evolves in place instead of being recreated on each start. In prod this is overridable via `DB_SCHEMA_GENERATION` (defaults to `update`).
+Flyway owns the schema: `core/src/main/resources/db/migration/`, run at startup in dev, test and prod alike. Hibernate is set to `validate`, which catches missing tables and columns but **not** check constraints or nullability. So any new enum value or changed `@Column(nullable)` needs a migration, and `SchemaTest` covers the enums. Never edit a released migration.
 
 There is no seed data: `app/src/main/resources/import.sql` is intentionally empty, and stock is added through the API.
 
@@ -60,7 +60,7 @@ The generator groups operations by the **first path segment**, not by tag (`useT
 
 HTTP settings (Basic auth, the web app's session cookie, CORS, proxy headers) live in `rest/src/main/resources/META-INF/microprofile-config.properties`, shared by tests and production. Do not move them to `app/`, where the tests would not see them.
 
-`@QuarkusTest` tests live in the `rest` module and use `.auth().preemptive().basic(...)`, since a `401` carries no challenge. Auth uses a custom `UserIdentityProvider` (in `rest`) that delegates to `UserService` (in `core`) — this avoids `quarkus-security-jpa`'s `ApplicationIndexBuildItem` scanning limitation. The `rest` test classpath needs `rest/src/test/resources/application.properties`, which sets `quarkus.datasource.db-kind=postgresql`, the two `app.auth.*-password` values the tests authenticate with, and `quarkus.hibernate-orm.database.generation=drop-and-create` (tests start from an empty schema, unlike dev and prod which use `update`).
+`@QuarkusTest` tests live in the `rest` module and use `.auth().preemptive().basic(...)`, since a `401` carries no challenge. Auth uses a custom `UserIdentityProvider` (in `rest`) that delegates to `UserService` (in `core`) — this avoids `quarkus-security-jpa`'s `ApplicationIndexBuildItem` scanning limitation. The `rest` test classpath needs `rest/src/test/resources/application.properties`, which sets `quarkus.datasource.db-kind=postgresql` and the two `app.auth.*-password` values the tests authenticate with. The schema comes from the same migrations as in production.
 
 ## Releases
 
