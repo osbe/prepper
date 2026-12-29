@@ -3,7 +3,6 @@ package se.oskr.core.service;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
-import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 import java.time.LocalDate;
 import java.util.List;
@@ -179,8 +178,15 @@ public class StockService {
     }
   }
 
-  private static Optional<StockEntry> findLocked(long id) {
-    return StockEntry.findByIdOptional(id, LockModeType.PESSIMISTIC_WRITE);
+  private Optional<StockEntry> findLocked(long id) {
+    // First the lock, then the entry. Hibernate's own lock on an entry with joins reads it before
+    // it
+    // locks it, so a change made in between would be lost.
+    entityManager
+        .createNativeQuery("SELECT id FROM stockentry WHERE id = :id FOR UPDATE")
+        .setParameter("id", id)
+        .getResultList();
+    return StockEntry.findByIdOptional(id);
   }
 
   /** Remembers the operation. A second request with the same id waits for the first to finish. */
