@@ -24,6 +24,7 @@ import {
 } from '../utils/locationUtils';
 import { bulkUpdateLocationOffline } from '../services/syncService';
 import type { ApiConfig } from '../api/prepperApi';
+import { amountOf } from '../types/inventory';
 
 interface LocationManagementModalProps {
   isOpen: boolean;
@@ -692,7 +693,7 @@ export const LocationManagementModal: React.FC<LocationManagementModalProps> = (
                         )}
                       </div>
                       <div style={{ fontWeight: 700, color: 'var(--accent-cyan)' }}>
-                        {entry.quantity} {product?.unit || ''}
+                        {amountOf(entry)} {product?.unit || ''}
                       </div>
                     </div>
                   );

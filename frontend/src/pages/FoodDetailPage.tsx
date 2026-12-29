@@ -1,22 +1,15 @@
 import { useState, useEffect } from 'react'
 import { useNavigate, useParams, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
-import { useProduct, useProductStock, useDeleteProduct, useAddStockEntry } from '../hooks/useProducts'
-import { usePatchStock, useDeleteStock, useUpdateStock } from '../hooks/useStock'
-import type { StockEntryPayload } from '../types'
-import { useUndoStockDelete } from '../hooks/useUndoStockDelete'
+import { useProduct, useProductStock, useDeleteProduct } from '../hooks/useProducts'
+import { usePlaces } from '../hooks/usePlaces'
 import { usePendingOps } from '../hooks/usePendingOps'
 import { useSync } from '../context/useSync'
 import { useCanWrite } from '../context/useAuth'
 import { areaOf } from '../components/checklist/checklist'
-import StockEntryRow from '../components/stock/StockEntryRow'
-import { formatNumber } from '../components/stock/unitStep'
-import { groupStockEntries } from '../components/stock/groupStockEntries'
-import type { GroupedEntry } from '../components/stock/groupStockEntries'
-import StockEntryForm from '../components/stock/StockEntryForm'
+import { formatNumber } from '../components/stock/amounts'
+import ItemList from '../components/stock/ItemList'
 import ConfirmDialog from '../components/ui/ConfirmDialog'
-import BottomSheet from '../components/ui/BottomSheet'
-import Toast from '../components/ui/Toast'
 import { EditIcon, TrashIcon } from '../components/ui/icons'
 
 interface Props {
@@ -42,28 +35,12 @@ export default function FoodDetailPage({ forceId }: Props) {
   const { data: product, isLoading: pLoading, isError: pError } = useProduct(productId)
   const { data: stock = [], isLoading: sLoading } = useProductStock(productId)
 
+  const { data: places = [] } = usePlaces()
   const canWrite = useCanWrite()
   const deleteProduct = useDeleteProduct()
-  const addStock = useAddStockEntry(productId)
-  const patchStock = usePatchStock()
-  const deleteStock = useDeleteStock()
-  const updateStock = useUpdateStock()
-
   const [showDeleteProduct, setShowDeleteProduct] = useState(false)
-  const [showAddStock, setShowAddStock] = useState(false)
-  const [editingGroup, setEditingGroup] = useState<GroupedEntry | null>(null)
-  const [addStockError, setAddStockError] = useState<string | null>(null)
-  const [editStockError, setEditStockError] = useState<string | null>(null)
   const [mutationError, setMutationError] = useState<string | null>(null)
-
   const { pendingEntryIds, discard } = usePendingOps(productId)
-
-  const { deletedEntry, handleDeleteEntry, handleUndoDelete, clearDeletedEntry } = useUndoStockDelete(
-    stock,
-    deleteStock.mutate,
-    addStock.mutate,
-    () => setAddStockError(t('errors.something_went_wrong')),
-  )
 
   if (pLoading) return <p className="text-gray-500 dark:text-gray-400 text-sm">{t('common.loading')}</p>
   if (pError) {
@@ -88,6 +65,7 @@ export default function FoodDetailPage({ forceId }: Props) {
   }
 
   const isFood = areaOf(product) === 'FOOD'
+  const isWater = product.category === 'WATER'
   const listPath = isFood ? '/food' : '/'
 
   const handleDeleteProduct = async () => {
@@ -101,47 +79,17 @@ export default function FoodDetailPage({ forceId }: Props) {
     }
   }
 
-  const handleAddStock = async (payload: StockEntryPayload, count: number) => {
-    setAddStockError(null)
-    try {
-      for (let i = 0; i < count; i++) {
-        await addStock.mutateAsync(payload)
-      }
-      setShowAddStock(false)
-    } catch (e: unknown) {
-      setAddStockError(e instanceof Error ? e.message : t('errors.something_went_wrong'))
-    }
-  }
-
-  const handlePatch = (entryId: number, quantity: number) => {
-    setMutationError(null)
-    patchStock.mutate({ id: entryId, quantity }, {
-      onError: () => setMutationError(t('errors.something_went_wrong')),
-    })
-  }
-
-  const handleEditStock = async (payload: StockEntryPayload) => {
-    if (!editingGroup) return
-    setEditStockError(null)
-    try {
-      for (const entry of editingGroup.entries) {
-        await updateStock.mutateAsync({ id: entry.id, ...payload })
-      }
-      setEditingGroup(null)
-    } catch (e: unknown) {
-      setEditStockError(e instanceof Error ? e.message : t('errors.something_went_wrong'))
-    }
-  }
-
   const unit = t(`units.${product.unit}`)
 
   return (
-    <div>
-      <div className="mb-6">
-        <Link to={listPath} className="text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white text-sm transition-colors">
-          {isFood ? t('products.back') : t('checklist.back')}
-        </Link>
-      </div>
+    <div className={canWrite ? 'pb-20' : ''}>
+      {!isWater && (
+        <div className="mb-6">
+          <Link to={listPath} className="text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white text-sm transition-colors">
+            {isFood ? t('products.back') : t('checklist.back')}
+          </Link>
+        </div>
+      )}
 
       {/* Product header */}
       <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 sm:p-6 mb-6">
@@ -158,7 +106,7 @@ export default function FoodDetailPage({ forceId }: Props) {
           {canWrite && (
           <div className="flex items-center gap-1 ml-2 shrink-0">
             <Link
-              to={`/food/${productId}/edit`}
+              to={isWater ? '/water/edit' : `/food/${productId}/edit`}
               aria-label={t('common.edit')}
               className="inline-flex items-center justify-center p-1 text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
             >
@@ -206,29 +154,10 @@ export default function FoodDetailPage({ forceId }: Props) {
         <p className="text-gray-400 dark:text-gray-500 text-sm">{t('products.no_stock')}</p>
       )}
 
-      <div className="space-y-3">
-        {groupStockEntries(stock).map((group, i) => {
-          const groupIsPending = group.entries.some((e) => pendingEntryIds.has(e.id))
-          return (
-            <StockEntryRow
-              key={group.representative.id}
-              entry={group.representative}
-              unit={product.unit}
-              category={product.category}
-              productName={product.name}
-              isFirst={i === 0}
-              count={group.count}
-              onPatch={handlePatch}
-              onDelete={handleDeleteEntry}
-              onEdit={canWrite ? () => setEditingGroup(group) : undefined}
-              onDiscard={groupIsPending ? () => Promise.all(group.entries.map((e) => discard(e.id))) : undefined}
-              isMutating={patchStock.isPending || deleteStock.isPending || updateStock.isPending || !!deletedEntry}
-              deleteOnUse={group.count > 1}
-              isPending={groupIsPending}
-            />
-          )
-        })}
-      </div>
+      <ItemList
+        entries={stock} needs={[product]} places={places} showAdvice
+        pendingEntryIds={pendingEntryIds} onDiscard={(id) => void discard(id)}
+      />
 
       {/* Modals */}
       {showDeleteProduct && (
@@ -242,51 +171,14 @@ export default function FoodDetailPage({ forceId }: Props) {
         />
       )}
 
-      {showAddStock && (
-        <BottomSheet title={t('stock_form.modal_title')} onClose={() => setShowAddStock(false)}>
-          <StockEntryForm
-            unit={product.unit}
-            onSubmit={handleAddStock}
-            isLoading={addStock.isPending}
-            error={addStockError}
-            showSubType
-          />
-        </BottomSheet>
-      )}
-
-      {editingGroup && (
-        <BottomSheet title={t('stock_form.edit_modal_title')} onClose={() => setEditingGroup(null)}>
-          <StockEntryForm
-            unit={product.unit}
-            initialValues={editingGroup.representative}
-            onSubmit={handleEditStock}
-            isLoading={updateStock.isPending}
-            error={editStockError}
-            showSubType
-            mode="edit"
-          />
-        </BottomSheet>
-      )}
-
-      {/* FAB */}
-      {canWrite && !showAddStock && !editingGroup && (
-        <button
-          onClick={() => setShowAddStock(true)}
-          aria-label={t('products.add_stock_button')}
-          className="fixed bottom-20 sm:bottom-6 right-6 z-40 w-14 h-14 rounded-full bg-green-600 hover:bg-green-700 active:bg-green-800 text-white text-3xl shadow-lg transition-colors flex items-center justify-center"
+      {canWrite && (
+        <Link
+          to={`/add?need=${productId}`}
+          aria-label={t('add.title')}
+          className="fixed bottom-20 sm:bottom-6 right-6 z-40 w-14 h-14 rounded-full bg-green-700 hover:bg-green-800 text-white text-3xl shadow-lg flex items-center justify-center"
         >
           +
-        </button>
-      )}
-
-      {deletedEntry && (
-        <Toast
-          key={deletedEntry.id}
-          message={t('stock_entry.removed')}
-          actionLabel={t('common.undo')}
-          onAction={handleUndoDelete}
-          onDismiss={clearDeletedEntry}
-        />
+        </Link>
       )}
     </div>
   )

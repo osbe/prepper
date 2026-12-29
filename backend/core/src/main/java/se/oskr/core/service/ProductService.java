@@ -84,7 +84,8 @@ public class ProductService {
     Object result =
         StockEntry.getEntityManager()
             .createQuery(
-                "SELECT COALESCE(SUM(s.quantity), 0.0) FROM StockEntry s WHERE s.product.id = :id")
+                "SELECT COALESCE(SUM(s.quantity * s.packageCount), 0.0) FROM StockEntry s WHERE"
+                    + " s.product.id = :id")
             .setParameter("id", productId)
             .getSingleResult();
     return ((Number) result).doubleValue();

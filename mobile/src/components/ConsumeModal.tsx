@@ -2,6 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { X, Minus, AlertCircle, Calendar, MapPin } from 'lucide-react';
 import type { Product, StockEntry } from '../types/inventory';
 import { getExpiryDetails } from '../utils/expiryUtils';
+import { amountOf } from '../types/inventory';
 
 interface ConsumeModalProps {
   isOpen: boolean;
@@ -39,8 +40,8 @@ export const ConsumeModal: React.FC<ConsumeModalProps> = ({
   const activeBatch = targetEntry || (productBatches.length > 0 ? productBatches[0] : null);
 
   const maxAvailable = targetEntry
-    ? targetEntry.quantity
-    : product.currentStock ?? productBatches.reduce((acc, s) => acc + (s.quantity || 0), 0);
+    ? amountOf(targetEntry)
+    : product.currentStock ?? productBatches.reduce((acc, s) => acc + amountOf(s), 0);
 
   const remainingAfter = Math.max(0, maxAvailable - amount);
 
@@ -144,7 +145,7 @@ export const ConsumeModal: React.FC<ConsumeModalProps> = ({
 
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginTop: '2px' }}>
               <div style={{ fontWeight: 700, fontSize: '1rem', color: 'var(--color-text-main)' }}>
-                {activeBatch.quantity} {product.unit.toLowerCase()} available in batch
+                {amountOf(activeBatch)} {product.unit.toLowerCase()} available in batch
                 {activeBatch.subType && (
                   <span style={{ fontSize: '0.8rem', fontWeight: 500, color: 'var(--accent-cyan)', marginLeft: '6px' }}>
                     ({activeBatch.subType})
@@ -236,14 +237,14 @@ export const ConsumeModal: React.FC<ConsumeModalProps> = ({
                   Consume 5
                 </button>
               )}
-              {activeBatch && activeBatch.quantity > 0 && (
+              {activeBatch && amountOf(activeBatch) > 0 && (
                 <button
                   type="button"
                   className="btn btn-secondary btn-sm"
-                  onClick={() => setAmount(activeBatch.quantity)}
-                  style={{ borderColor: amount === activeBatch.quantity ? 'var(--accent-red)' : undefined }}
+                  onClick={() => setAmount(amountOf(activeBatch))}
+                  style={{ borderColor: amount === amountOf(activeBatch) ? 'var(--accent-red)' : undefined }}
                 >
-                  Entire Batch ({activeBatch.quantity})
+                  Entire Batch ({amountOf(activeBatch)})
                 </button>
               )}
               <button

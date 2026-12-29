@@ -31,7 +31,7 @@ curl -u admin:admin -X POST http://localhost:8080/products \
 
 curl -u admin:admin -X POST http://localhost:8080/products/1/stock \
   -H 'Content-Type: application/json' \
-  -d '{"quantity":12,"expiryDate":"2027-06-01","location":"Basement"}'
+  -d '{"count":12,"quantity":1,"expiryDate":"2027-06-01","location":"Basement"}'
 ```
 
 ## API
@@ -54,11 +54,18 @@ The full contract is in [`rest/src/main/resources/openapi.yaml`](rest/src/main/r
 | `GET` | `/products/{id}/stock` | Stock entries for a product, oldest expiry first |
 | `POST` | `/products/{id}/stock` | Add a stock entry |
 | `PUT` | `/stock/{id}` | Replace all fields of a stock entry |
-| `PATCH` | `/stock/{id}` | Update only the remaining quantity |
+| `POST` | `/stock/{id}/count-changes` | Take packages or put them back. Safe to repeat |
+| `PUT` | `/stock/{id}/place` | Move a stock entry |
+| `PATCH` | `/stock/{id}` | Update only the quantity per package |
 | `DELETE` | `/stock/{id}` | Delete a stock entry (fully consumed) |
 | `GET` | `/stock/expired` | Entries whose expiry date has passed |
 | `GET` | `/stock/expiring?days=N` | Entries expiring within N days (`days` defaults to 30) |
 | `GET` | `/stock/low` | Products running low against their target |
+| `GET` | `/stock/known` | Everything bought so far, as suggestions |
+| `GET` | `/places` | Places, and boxes that stand in them |
+| `PUT` | `/places` | Add a place, or move a box with everything in it |
+| `PUT` | `/places/{id}` | Rename a place |
+| `DELETE` | `/places/{id}` | Delete an empty place |
 
 Health checks are exposed separately at `/q/health` (plus `/q/health/live` and `/q/health/ready`, which the Helm chart's probes use). They require no authentication.
 
@@ -89,6 +96,7 @@ These are computed by the backend and are not configurable:
 - `expiryDate` is **required** when creating or replacing a stock entry, so entries made through the API always have one. The database requires it too.
 - `/stock/expired` and `/stock/expiring` never overlap: an entry expiring **today** counts as expiring, not expired. Both are ordered oldest expiry first.
 - **Targets can follow the household.** They are kept as an amount per person and day, and recalculated when the household changes. At the first setup every existing amount starts to follow, taken to be for 7 days.
+- **Boxes** are places that stand in another place, one level deep. Entries name their place in `location`; an unknown name creates it, and case does not matter.
 - Deleting a product cascades to every stock entry belonging to it.
 
 ### Validation
@@ -103,7 +111,7 @@ Field constraints are declared in the OpenAPI spec and enforced by Bean Validati
 Three Maven modules, layered strictly:
 
 ```
-core/   domain entities (Product, StockEntry, Household, User) + services — no HTTP
+core/   domain entities (Product, StockEntry, Household, Place, User) + services — no HTTP
 rest/   JAX-RS resources, auth, OpenAPI spec — no business logic
 app/    aggregator: runnable app, configuration, Helm chart, Dockerfiles
 ```

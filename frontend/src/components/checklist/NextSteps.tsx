@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import type { Area, Product, StockEntry } from '../../types'
-import { formatNumber } from '../stock/unitStep'
+import { formatNumber } from '../stock/amounts'
 import { areaOf, groupByArea, needStatus } from './checklist'
 
 interface Props {

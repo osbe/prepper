@@ -1,6 +1,7 @@
 import React from 'react';
 import { Mountain, Compass } from 'lucide-react';
 import type { Product, StockEntry } from '../types/inventory';
+import { amountOf } from '../types/inventory';
 
 interface ReadinessHeaderProps {
   products: Product[];
@@ -18,7 +19,7 @@ export const ReadinessHeader: React.FC<ReadinessHeaderProps> = ({
     totalTarget += p.targetQuantity || 0;
     const pStock = stockEntries
       .filter(s => String(s.productId) === String(p.id))
-      .reduce((sum, s) => sum + (s.quantity || 0), 0);
+      .reduce((sum, s) => sum + amountOf(s), 0);
     totalCurrent += Math.min(p.targetQuantity || pStock, p.currentStock ?? pStock);
   }
 

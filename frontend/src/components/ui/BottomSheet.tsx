@@ -19,7 +19,7 @@ export default function BottomSheet({ title, onClose, children }: Props) {
       <div className="absolute inset-0 bg-black/60" onClick={onClose} />
 
       {/* Sheet */}
-      <div className="relative bg-white dark:bg-gray-800 rounded-t-2xl shadow-xl max-h-[85vh] flex flex-col">
+      <div role="dialog" aria-modal="true" aria-label={title} className="relative bg-white dark:bg-gray-800 rounded-t-2xl shadow-xl max-h-[85vh] flex flex-col">
         {/* Drag handle */}
         <div className="flex justify-center pt-3 pb-1 shrink-0">
           <div className="w-10 h-1 bg-gray-300 dark:bg-gray-600 rounded-full" />

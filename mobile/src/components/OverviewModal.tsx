@@ -2,6 +2,7 @@ import React from 'react';
 import { X, ShieldCheck, BarChart3, Package, AlertCircle, Clock } from 'lucide-react';
 import type { Product, StockEntry } from '../types/inventory';
 import { getExpiryDetails } from '../utils/expiryUtils';
+import { amountOf } from '../types/inventory';
 
 interface OverviewModalProps {
   isOpen: boolean;
@@ -25,7 +26,7 @@ export const OverviewModal: React.FC<OverviewModalProps> = ({
     totalTarget += p.targetQuantity || 0;
     const pStock = stockEntries
       .filter(s => String(s.productId) === String(p.id))
-      .reduce((sum, s) => sum + (s.quantity || 0), 0);
+      .reduce((sum, s) => sum + amountOf(s), 0);
     totalCurrent += Math.min(p.targetQuantity || pStock, p.currentStock ?? pStock);
   }
 

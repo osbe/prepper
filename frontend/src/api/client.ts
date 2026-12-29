@@ -64,6 +64,9 @@ client.interceptors.response.use(
       if (status === 403) {
         return Promise.reject(new ForbiddenError())
       }
+      if (status === 409) {
+        return Promise.reject(new ClientError(i18n.t('errors.conflict')))
+      }
       // 408 and 429 say "try again later", not that the request was wrong
       if (status && status >= 400 && status < 500 && status !== 408 && status !== 429) {
         return Promise.reject(new ClientError())

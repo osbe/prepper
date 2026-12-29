@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { X, ShoppingBag, Copy, Check, Plus, AlertCircle } from 'lucide-react';
 import type { Product, StockEntry } from '../types/inventory';
+import { amountOf } from '../types/inventory';
 
 interface ShoppingListModalProps {
   isOpen: boolean;
@@ -26,7 +27,7 @@ export const ShoppingListModal: React.FC<ShoppingListModalProps> = ({
     .map(product => {
       const pStock = stockEntries
         .filter(s => String(s.productId) === String(product.id))
-        .reduce((acc, s) => acc + (s.quantity || 0), 0);
+        .reduce((acc, s) => acc + amountOf(s), 0);
       const currentStock = product.currentStock ?? pStock;
       const targetQty = product.targetQuantity || 0;
       const deficit = Math.max(0, targetQty - currentStock);

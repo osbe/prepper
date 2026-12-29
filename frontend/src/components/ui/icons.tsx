@@ -38,45 +38,6 @@ export function TrashIcon({ className = 'w-4 h-4 shrink-0' }: { className?: stri
   )
 }
 
-export function TakeOutIcon({ className = 'w-4 h-4 shrink-0' }: { className?: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <path d="M12 17V5" />
-      <path d="M8 9l4-4 4 4" />
-      <path d="M5 20h14" />
-    </svg>
-  )
-}
-
-export function ClockIcon({ className = 'w-4 h-4 shrink-0' }: { className?: string }) {
-  return (
-    <svg
-      aria-hidden="true"
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <circle cx="12" cy="12" r="10" />
-      <polyline points="12 6 12 12 16 14" />
-    </svg>
-  )
-}
-
 export function HomeIcon({ className = 'w-5 h-5 shrink-0' }: { className?: string }) {
   return (
     <svg
@@ -127,6 +88,42 @@ export function WaterIcon({ className = 'w-5 h-5 shrink-0' }: { className?: stri
       className={className}
     >
       <path d="M12 2C12 2 5 10 5 15a7 7 0 0 0 14 0c0-5-7-13-7-13z" />
+    </svg>
+  )
+}
+
+export function AddIcon({ className = 'w-5 h-5 shrink-0' }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <circle cx="12" cy="12" r="10" />
+      <path d="M12 8v8M8 12h8" />
+    </svg>
+  )
+}
+
+export function PlacesIcon({ className = 'w-5 h-5 shrink-0' }: { className?: string }) {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={2}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className={className}
+    >
+      <path d="M21 8l-9-5-9 5v8l9 5 9-5z" />
+      <path d="M3 8l9 5 9-5M12 13v8" />
     </svg>
   )
 }

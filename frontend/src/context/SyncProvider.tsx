@@ -11,7 +11,10 @@ import { db, syncingOpIds } from '../offline/db'
 import type { PendingOp } from '../offline/db'
 import type { Answer, Product, StockEntry, StockEntryPayload, ProductPayload } from '../types'
 import { addStockEntry, answerProduct, createProduct, getProduct, updateProduct, deleteProduct } from '../api/products'
-import { patchStockEntry, putStockEntry, deleteStockEntry } from '../api/stock'
+import { savePlace } from '../api/places'
+import { saveQueryCache } from '../offline/queryPersister'
+import { settleCount } from '../offline/applyOpsToCache'
+import { changeStockEntryCount, moveStockEntry, patchStockEntry, putStockEntry, deleteStockEntry } from '../api/stock'
 
 export function SyncProvider({ children }: { children: React.ReactNode }) {
   const qc = useQueryClient()
@@ -92,7 +95,10 @@ export function SyncProvider({ children }: { children: React.ReactNode }) {
       if (!aborted) {
         await qc.invalidateQueries({ queryKey: ['products'] })
         await qc.invalidateQueries({ queryKey: ['stock'] })
+        await qc.invalidateQueries({ queryKey: ['places'] })
       }
+      // The copy on the device must match the shortened queue, or the next start shows old counts
+      await saveQueryCache()
 
       if (tempProductIdMap.size > 0) {
         setResolvedProductIds((prev) => new Map([...prev, ...tempProductIdMap]))
@@ -251,18 +257,29 @@ async function processSingleOp(
       await patchStockEntry(resolvedEntryId!, (op.payload as { quantity: number }).quantity)
     } else if (op.type === 'UPDATE') {
       await putStockEntry(resolvedEntryId!, op.payload as StockEntryPayload)
+    } else if (op.type === 'CHANGE_COUNT') {
+      const { change, operationId } = op.payload as { change: number; operationId: string }
+      await changeStockEntryCount(resolvedEntryId!, change, operationId)
+    } else if (op.type === 'MOVE') {
+      await moveStockEntry(resolvedEntryId!, (op.payload as { location: string | null }).location)
+    } else if (op.type === 'SAVE_PLACE') {
+      const { name, inside } = op.payload as { name: string; inside: string | null }
+      await savePlace(name, inside)
     } else if (op.type === 'DELETE') {
       await deleteStockEntry(resolvedEntryId!)
     }
     await db.pendingOps.delete(op.id!)
+    qc.setQueryData<StockEntry[]>(['products', resolvedProductId, 'stock'], (old) =>
+      old?.map((entry) => (entry.id === resolvedEntryId ? settleCount(entry, op) : entry)))
     return 'done'
   } catch (e) {
     // 404 means the target resource is gone and the op can never succeed — discard it
     if (e instanceof NotFoundError) {
       await db.pendingOps.delete(op.id!)
       console.warn('[SyncProvider] op discarded (resource not found)', op)
-      // Deleting what is already gone is not worth a warning
-      return op.type === 'DELETE' || op.type === 'DELETE_PRODUCT' ? 'done' : 'rejected'
+      // Removing what is already gone is not worth a warning
+      const isTake = op.type === 'CHANGE_COUNT' && (op.payload as { change: number }).change < 0
+      return isTake || op.type === 'DELETE' || op.type === 'DELETE_PRODUCT' ? 'done' : 'rejected'
     }
     // Permanent client error (bad data): discard the op so it doesn't block the queue forever
     if (e instanceof ClientError) {

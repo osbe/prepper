@@ -161,20 +161,20 @@ describe('useAddStockEntry — offline queuing', () => {
     mocks.useBackendStatus.mockReturnValue(true) // offline
 
     const qc = makeQc()
-    const { result } = renderHook(() => useAddStockEntry(42), { wrapper: wrapper(qc) })
+    const { result } = renderHook(() => useAddStockEntry(), { wrapper: wrapper(qc) })
 
     const payload: StockEntryPayload = { quantity: 5 }
     let fake: StockEntry | undefined
 
     await act(async () => {
-      fake = await result.current.mutateAsync(payload)
+      fake = await result.current.mutateAsync({ productId: 42, ...payload })
     })
 
     expect(mocks.addStockEntry).not.toHaveBeenCalled()
     expect(mocks.dbAdd).toHaveBeenCalledWith(expect.objectContaining({
       type: 'ADD',
       productId: 42,
-      payload,
+      payload: { ...payload, operationId: expect.any(String) },
       tempId: expect.any(Number),
     }))
     expect((mocks.dbAdd.mock.calls[0][0] as PendingOp).tempId!).toBeLessThan(0)
@@ -188,13 +188,13 @@ describe('useAddStockEntry — offline queuing', () => {
     mocks.addStockEntry.mockResolvedValue(entry(99, 5))
 
     const qc = makeQc()
-    const { result } = renderHook(() => useAddStockEntry(42), { wrapper: wrapper(qc) })
+    const { result } = renderHook(() => useAddStockEntry(), { wrapper: wrapper(qc) })
 
     await act(async () => {
-      await result.current.mutateAsync({ quantity: 5 })
+      await result.current.mutateAsync({ productId: 42, quantity: 5 })
     })
 
-    expect(mocks.addStockEntry).toHaveBeenCalledWith(42, { quantity: 5 })
+    expect(mocks.addStockEntry).toHaveBeenCalledWith(42, { quantity: 5, operationId: expect.any(String) })
     expect(mocks.dbAdd).not.toHaveBeenCalled()
   })
 })

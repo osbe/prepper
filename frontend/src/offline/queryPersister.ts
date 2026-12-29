@@ -20,6 +20,8 @@ export async function restoreQueryCache(): Promise<void> {
     return
   }
   hydrate(queryClient, snap.state as DehydratedState)
+  // Show it, but fetch again at once: someone else may have changed something a second ago
+  await queryClient.invalidateQueries({ refetchType: 'none' })
 }
 
 /** Removes everything read from the server. Pending ops are left alone. */

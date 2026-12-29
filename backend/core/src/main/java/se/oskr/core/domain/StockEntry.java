@@ -13,8 +13,12 @@ public class StockEntry extends PanacheEntity {
   @ManyToOne(fetch = FetchType.EAGER, optional = false)
   public Product product;
 
+  /** Amount in one package. */
   @Column(nullable = false)
   public double quantity;
+
+  @Column(nullable = false)
+  public int packageCount = 1;
 
   public String subType;
 
@@ -22,7 +26,8 @@ public class StockEntry extends PanacheEntity {
 
   public LocalDate expiryDate;
 
-  public String location;
+  @ManyToOne(fetch = FetchType.EAGER)
+  public Place place;
 
   public String notes;
 }

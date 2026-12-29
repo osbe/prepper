@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { getExpiryDetails } from '../utils/expiryUtils';
 import { getCategoryInfo } from '../utils/categoryUtils';
+import { amountOf } from '../types/inventory';
 
 interface ProductCardProps {
   product: Product;
@@ -44,7 +45,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 }) => {
   const [expanded, setExpanded] = useState(false);
 
-  const currentStock = product.currentStock ?? stockEntries.reduce((acc, s) => acc + (s.quantity || 0), 0);
+  const currentStock = product.currentStock ?? stockEntries.reduce((acc, s) => acc + amountOf(s), 0);
   const targetQty = product.targetQuantity || 0;
   const categoryInfo = getCategoryInfo(product.category);
   const CategoryIcon = categoryInfo.icon;
@@ -303,7 +304,7 @@ export const ProductCard: React.FC<ProductCardProps> = ({
                     <div style={{ flex: 1, minWidth: 0 }}>
                       <div style={{ display: 'flex', alignItems: 'center', gap: '6px', flexWrap: 'wrap' }}>
                         <span style={{ fontWeight: 700, color: '#ffffff', fontSize: '0.88rem' }}>
-                          {entry.quantity} {product.unit.toLowerCase()}
+                          {amountOf(entry)} {product.unit.toLowerCase()}
                         </span>
                         {entry.subType && (
                           <span

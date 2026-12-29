@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import type { Category, Product, StockEntry } from '../types/inventory';
 import { CATEGORY_MAP } from '../utils/categoryUtils';
+import { amountOf } from '../types/inventory';
 
 interface CategoryGridProps {
   products: Product[];
@@ -114,7 +115,7 @@ export const CategoryGrid: React.FC<CategoryGridProps> = ({
           tileTarget += p.targetQuantity || 0;
           const pStock = stockEntries
             .filter(s => String(s.productId) === String(p.id))
-            .reduce((sum, s) => sum + (s.quantity || 0), 0);
+            .reduce((sum, s) => sum + amountOf(s), 0);
           tileCurrent += Math.min(
             p.targetQuantity || pStock,
             p.currentStock ?? pStock

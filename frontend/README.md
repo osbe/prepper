@@ -23,17 +23,16 @@ Products in four categories: preserved food, dry goods, freeze-dried and staples
 
 Everything else on the checklist opens from there.
 
-### Stock batches
-Every product holds individual stock entries — one per purchase batch. Each entry tracks:
-- Quantity and unit
-- Purchase date and expiry date
-- Storage location
-- Free-text notes
+### Adding items
+"Lägg till" is made for standing at the shelf: name, count, size, best before and place, then straight on to the next item. Items bought before are suggested. A date is required unless you say that there is none; month and year are enough. An item without a date is saved as `9999-12-31`.
 
-Add, edit, use and delete entries from the product detail page. A date is required unless you tick that there is none; month and year are enough. An entry without a date is saved as `9999-12-31`. Expiry status is color-coded inline.
+"Ta 1" takes one package and can be undone. Two people who each take one offline have taken two.
+
+### Places
+Every item can have a place. A box is a place that stands in another place, so moving the box moves everything in it. Several items can be moved at once. New places can be added wherever a place is chosen.
 
 ### Water tracking
-Water is a single product with its own page. The first visit asks for a target; after that, batches work the same as food. Days of supply are not calculated.
+Water is a single product with its own page. The first visit asks for a target; after that, items work the same as food. The date is suggested half a year ahead, as a reminder to change the water. Days of supply are not calculated.
 
 ### Working offline
 The app can be installed as a PWA, and opens without a connection once you have logged in on the device.
@@ -81,10 +80,12 @@ npm run preview   # serve the production build locally
 
 | Path | Page |
 |------|------|
-| `/` | Dashboard |
+| `/` | Checklist |
+| `/add` | Add items (admin). `?need=ID` chooses what they count towards |
+| `/places` | Places, boxes and what is in them |
 | `/food` | Food product list with category filter |
 | `/food/new` | Create food product (admin) |
-| `/food/:id` | Product detail — stock batches, add/delete entries |
+| `/food/:id` | Product detail and its items |
 | `/food/:id/edit` | Edit food product (admin) |
 | `/water` | Water detail page (singleton product) |
 | `/water/edit` | Edit water product (admin) |

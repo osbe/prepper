@@ -2,6 +2,7 @@ import React from 'react';
 import { AlertTriangle, Clock, ShoppingBag } from 'lucide-react';
 import type { Product, StockEntry } from '../types/inventory';
 import { getExpiryDetails } from '../utils/expiryUtils';
+import { amountOf } from '../types/inventory';
 
 interface UrgentAlertBannerProps {
   products: Product[];
@@ -35,7 +36,7 @@ export const UrgentAlertBanner: React.FC<UrgentAlertBannerProps> = ({
     if (p.targetQuantity <= 0) return false;
     const pStock = stockEntries
       .filter(s => String(s.productId) === String(p.id))
-      .reduce((acc, s) => acc + (s.quantity || 0), 0);
+      .reduce((acc, s) => acc + amountOf(s), 0);
     const current = p.currentStock ?? pStock;
     return current < p.targetQuantity / 4;
   });

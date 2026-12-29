@@ -5,9 +5,13 @@ import type { PendingOp } from './db'
 /**
  * Applies pending offline ops to a cached stock entry array, producing the locally-correct view.
  * Used both for optimistic UI (after each offline mutation) and for hydration on app restart.
+ * May be used on its own result: it starts again from the count that the server gave.
  */
 export function applyOpsToCache(entries: StockEntry[], ops: PendingOp[]): StockEntry[] {
-  let result = [...entries]
+  let result = entries.map((e) => {
+    const count = e.serverCount ?? e.count ?? 1
+    return { ...e, count, serverCount: count }
+  })
 
   for (const op of ops) {
     // Skip ops currently being sent to the server — they're handled by sync directly.
@@ -23,6 +27,8 @@ export function applyOpsToCache(entries: StockEntry[], ops: PendingOp[]): StockE
           id: op.tempId,
           productId: op.productId,
           quantity: p.quantity,
+          count: p.count ?? 1,
+          serverCount: p.count ?? 1,
           subType: p.subType ?? null,
           purchasedDate: p.purchasedDate ?? null,
           expiryDate: p.expiryDate ?? null,
@@ -41,6 +47,7 @@ export function applyOpsToCache(entries: StockEntry[], ops: PendingOp[]): StockE
           ? {
               ...e,
               quantity: p.quantity,
+              count: p.count ?? e.count,
               subType: p.subType ?? null,
               purchasedDate: p.purchasedDate ?? null,
               expiryDate: p.expiryDate ?? null,
@@ -49,14 +56,32 @@ export function applyOpsToCache(entries: StockEntry[], ops: PendingOp[]): StockE
             }
           : e,
       )
+    } else if (op.type === 'CHANGE_COUNT' && op.entryId !== null) {
+      const { change } = op.payload as { change: number }
+      result = result.map((e) => (e.id === op.entryId ? { ...e, count: e.count + change } : e))
+    } else if (op.type === 'MOVE' && op.entryId !== null) {
+      const { location } = op.payload as { location: string | null }
+      result = result.map((e) => (e.id === op.entryId ? { ...e, location } : e))
     } else if (op.type === 'DELETE' && op.entryId !== null) {
       result = result.filter((e) => e.id !== op.entryId)
-    } else {
+    } else if (!op.type.endsWith('_PRODUCT')) {
       console.error('[applyOpsToCache] Unrecognised or malformed op, skipping', op)
     }
   }
 
-  return result
+  return result.filter((e) => e.count > 0)
+}
+
+/** Moves a sent change from "queued" to "known by the server" in a cached entry. */
+export function settleCount(entry: StockEntry, op: PendingOp): StockEntry {
+  if (entry.serverCount === undefined) return entry
+  if (op.type === 'CHANGE_COUNT') {
+    return { ...entry, serverCount: entry.serverCount + (op.payload as { change: number }).change }
+  }
+  if (op.type === 'UPDATE') {
+    return { ...entry, serverCount: (op.payload as StockEntryPayload).count ?? entry.serverCount }
+  }
+  return entry
 }
 
 /**

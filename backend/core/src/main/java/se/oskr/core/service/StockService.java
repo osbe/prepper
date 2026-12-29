@@ -1,76 +1,103 @@
 package se.oskr.core.service;
 
 import jakarta.enterprise.context.ApplicationScoped;
+import jakarta.inject.Inject;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.LockModeType;
 import jakarta.transaction.Transactional;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import se.oskr.core.domain.Product;
 import se.oskr.core.domain.StockEntry;
 
 @ApplicationScoped
 public class StockService {
 
-  @Transactional
-  public List<StockEntry> listForProduct(long productId) {
-    return StockEntry.list("product.id = ?1 ORDER BY expiryDate ASC NULLS LAST", productId);
-  }
+  @Inject PlaceService placeService;
+
+  @Inject EntityManager entityManager;
 
   @Transactional
-  public Optional<StockEntry> create(
-      long productId,
-      double quantity,
-      String subType,
-      LocalDate purchasedDate,
-      LocalDate expiryDate,
-      String location,
-      String notes) {
-    return Product.<Product>findByIdOptional(productId)
-        .map(
-            product -> {
-              StockEntry entry = new StockEntry();
-              entry.product = product;
-              entry.quantity = quantity;
-              entry.subType = subType;
-              entry.purchasedDate = purchasedDate;
-              entry.expiryDate = expiryDate;
-              entry.location = location;
-              entry.notes = notes;
-              entry.persist();
-              return entry;
-            });
+  public List<StockEntry> listForProduct(long productId) {
+    return StockEntry.list("product.id = ?1 ORDER BY expiryDate ASC NULLS LAST, id", productId);
+  }
+
+  /**
+   * @param operationId may be null. A repeated one adds nothing and returns the entry from the
+   *     first time, or nothing if it is gone since.
+   */
+  @Transactional
+  public Optional<StockEntry> create(long productId, ItemData data, UUID operationId) {
+    Optional<Product> product = Product.findByIdOptional(productId);
+    if (product.isEmpty()) return Optional.empty();
+    if (operationId != null && !isNew(operationId)) {
+      Long id =
+          (Long)
+              entityManager
+                  .createNativeQuery(
+                      "SELECT stockentry_id FROM operation WHERE id = :id", Long.class)
+                  .setParameter("id", operationId)
+                  .getSingleResult();
+      return id == null ? Optional.empty() : StockEntry.findByIdOptional(id);
+    }
+
+    StockEntry entry = new StockEntry();
+    entry.product = product.get();
+    apply(entry, data);
+    entry.persist();
+    if (operationId != null) {
+      entityManager
+          .createNativeQuery("UPDATE operation SET stockentry_id = :entry WHERE id = :id")
+          .setParameter("entry", entry.id)
+          .setParameter("id", operationId)
+          .executeUpdate();
+    }
+    return Optional.of(entry);
   }
 
   @Transactional
   public Optional<StockEntry> updateQuantity(long id, double quantity) {
-    return StockEntry.<StockEntry>findByIdOptional(id)
-        .map(
-            entry -> {
-              entry.quantity = quantity;
-              return entry;
-            });
+    Optional<StockEntry> found = StockEntry.findByIdOptional(id);
+    found.ifPresent(entry -> entry.quantity = quantity);
+    return found;
   }
 
   @Transactional
-  public Optional<StockEntry> update(
-      long id,
-      double quantity,
-      String subType,
-      LocalDate purchasedDate,
-      LocalDate expiryDate,
-      String location,
-      String notes) {
-    return StockEntry.<StockEntry>findByIdOptional(id)
-        .map(
-            entry -> {
-              entry.quantity = quantity;
-              entry.subType = subType;
-              entry.purchasedDate = purchasedDate;
-              entry.expiryDate = expiryDate;
-              entry.location = location;
-              entry.notes = notes;
-              return entry;
-            });
+  public Optional<StockEntry> update(long id, ItemData data) {
+    Optional<StockEntry> found = findLocked(id);
+    found.ifPresent(entry -> apply(entry, data));
+    return found;
+  }
+
+  @Transactional
+  public Optional<StockEntry> move(long id, String location) {
+    Optional<StockEntry> found = StockEntry.findByIdOptional(id);
+    found.ifPresent(entry -> entry.place = placeService.findOrCreate(location));
+    return found;
+  }
+
+  /**
+   * Adds to or takes from the number of packages. The entry is removed when none are left. Says
+   * what to change and not the new total, so that two people who each take one have taken two.
+   *
+   * @return false if there is no such entry
+   */
+  @Transactional
+  public boolean changeCount(long id, int change, UUID operationId) {
+    if (!isNew(operationId)) return true;
+    Optional<StockEntry> found = findLocked(id);
+    found.ifPresent(
+        entry -> {
+          int count = Math.addExact(entry.packageCount, change);
+          if (count > 0) {
+            entry.packageCount = count;
+          } else {
+            entry.delete();
+          }
+        });
+    return found.isPresent();
   }
 
   @Transactional
@@ -89,5 +116,60 @@ public class StockService {
   @Transactional
   public List<StockEntry> listExpired() {
     return StockEntry.list("expiryDate < ?1 ORDER BY expiryDate ASC", LocalDate.now());
+  }
+
+  @Transactional
+  public List<KnownItem> listKnownItems() {
+    @SuppressWarnings("unchecked")
+    List<Object[]> rows =
+        entityManager
+            .createNativeQuery(
+                "SELECT product_id, name, quantity FROM knownitem ORDER BY lower(name), product_id")
+            .getResultList();
+    return rows.stream()
+        .map(
+            row ->
+                new KnownItem(
+                    ((Number) row[0]).longValue(),
+                    (String) row[1],
+                    ((Number) row[2]).doubleValue()))
+        .toList();
+  }
+
+  private void apply(StockEntry entry, ItemData data) {
+    entry.quantity = data.quantity();
+    if (data.count() != null) entry.packageCount = data.count();
+    entry.subType = data.subType();
+    entry.purchasedDate = data.purchasedDate();
+    entry.expiryDate = data.expiryDate();
+    entry.place = placeService.findOrCreate(data.location());
+    entry.notes = data.notes();
+
+    if (data.subType() != null && !data.subType().isBlank()) {
+      entityManager
+          .createNativeQuery(
+              """
+              INSERT INTO knownitem (product_id, name, quantity) VALUES (:product, :name, :quantity)
+              ON CONFLICT (product_id, lower(name))
+              DO UPDATE SET name = excluded.name, quantity = excluded.quantity\
+              """)
+          .setParameter("product", entry.product.id)
+          .setParameter("name", data.subType().trim())
+          .setParameter("quantity", data.quantity())
+          .executeUpdate();
+    }
+  }
+
+  private static Optional<StockEntry> findLocked(long id) {
+    return StockEntry.findByIdOptional(id, LockModeType.PESSIMISTIC_WRITE);
+  }
+
+  /** Remembers the operation. A second request with the same id waits for the first to finish. */
+  private boolean isNew(UUID operationId) {
+    return entityManager
+            .createNativeQuery("INSERT INTO operation (id) VALUES (:id) ON CONFLICT DO NOTHING")
+            .setParameter("id", operationId)
+            .executeUpdate()
+        == 1;
   }
 }

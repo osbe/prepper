@@ -1,7 +1,7 @@
 import 'fake-indexeddb/auto'
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import { render, screen, act, waitFor } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClient, QueryClientProvider, type DehydratedState } from '@tanstack/react-query'
 import { AxiosError, type InternalAxiosRequestConfig } from 'axios'
 import client from '../api/client'
 import { db } from '../offline/db'
@@ -9,6 +9,7 @@ import { AuthContext } from './AuthContext'
 import { BackendStatusContext } from './BackendStatusContext'
 import { SyncProvider } from './SyncProvider'
 import { useSync } from './useSync'
+import { queryClient as appQueryClient } from '../queryClient'
 
 const server = vi.fn<(config: InternalAxiosRequestConfig) => { status: number; data?: unknown }>()
 
@@ -30,10 +31,10 @@ function Probe() {
   )
 }
 
-function setup(canWrite = true) {
+function setup(canWrite = true, queryClient = new QueryClient()) {
   const auth = { user: { username: 'test', roles: [], canWrite }, logout: async () => {} }
   render(
-    <QueryClientProvider client={new QueryClient()}>
+    <QueryClientProvider client={queryClient}>
       <BackendStatusContext.Provider value={false}>
         <AuthContext.Provider value={auth}>
           <SyncProvider>
@@ -110,6 +111,36 @@ describe('SyncProvider keeps queued edits the server has not accepted', () => {
 
     expect(server.mock.calls.map(([c]) => `${c.method} ${c.url}`)).toEqual(['post /products/1/stock', 'patch /stock/77'])
     expect(await db.pendingOps.count()).toBe(0)
+  })
+
+  it('sends a take again with the same ID when the answer was lost', async () => {
+    server.mockReturnValueOnce({ status: 503 }).mockReturnValue({ status: 204 })
+    await db.pendingOps.add({
+      type: 'CHANGE_COUNT', productId: 1, entryId: 7, tempId: null, payload: { change: -1, operationId: 'a' }, createdAt: 1,
+    })
+    setup()
+    await settle(1)
+    act(() => screen.getByText('sync').click())
+    await settle(2)
+
+    expect(server.mock.calls.map(([c]) => JSON.parse(c.data))).toEqual(Array(2).fill({ change: -1, operationId: 'a' }))
+    expect(await db.pendingOps.count()).toBe(0)
+  })
+
+  it('saves the counts on the device after sending, for the next start offline', async () => {
+    server.mockReturnValue({ status: 204 })
+    const key = ['products', 1, 'stock']
+    appQueryClient.setQueryData(key, [{ id: 7, productId: 1, quantity: 1, count: 5, serverCount: 6 }])
+    await db.pendingOps.add({
+      type: 'CHANGE_COUNT', productId: 1, entryId: 7, tempId: null, payload: { change: -1, operationId: 'a' }, createdAt: 1,
+    })
+    setup(true, appQueryClient)
+    await settle(1)
+
+    const saved = await db.queryCache.get('tq')
+    const { queries } = saved!.state as DehydratedState
+    expect(queries.find((q) => q.queryKey[1] === 1)!.state.data).toMatchObject([{ count: 5, serverCount: 5 }])
+    appQueryClient.clear()
   })
 
   it('sends each edit once when two syncs start together', async () => {

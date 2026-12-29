@@ -63,7 +63,12 @@ export interface Product {
 export interface StockEntry {
   id: number
   productId: number
+  /** Amount in one package */
   quantity: number
+  /** Number of packages. Missing in data that version 0.30 or older has saved on the device */
+  count?: number
+  /** Only here: the count that the server last gave, before the queued changes */
+  serverCount?: number
   subType: string | null
   purchasedDate: string | null
   expiryDate: string | null
@@ -86,8 +91,25 @@ export interface ProductPayload {
 
 export const NO_EXPIRY_DATE = '9999-12-31'
 
+export interface Place {
+  id: number
+  name: string
+  /** For a box: the name of the place it stands in */
+  inside?: string | null
+}
+
+/** Something the household has bought, maybe used up since */
+export interface KnownItem {
+  productId: number
+  name: string
+  quantity: number
+}
+
 export interface StockEntryPayload {
   quantity: number
+  count?: number
+  /** Lets the server recognise a request that is sent again */
+  operationId?: string
   subType?: string | null
   purchasedDate?: string | null
   expiryDate?: string | null

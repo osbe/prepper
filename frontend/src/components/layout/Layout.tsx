@@ -7,6 +7,7 @@ import BottomTabBar from './BottomTabBar'
 import Toast from '../ui/Toast'
 import { makeProductsQueryFn, makeProductStockQueryFn } from '../../hooks/useProducts'
 import { makeHouseholdQueryFn } from '../../hooks/useHousehold'
+import { makePlacesQueryFn } from '../../hooks/usePlaces'
 import { useSync } from '../../context/useSync'
 import { saveQueryCache } from '../../offline/queryPersister'
 import type { Product } from '../../types'
@@ -21,6 +22,7 @@ export default function Layout() {
   useEffect(() => {
     setPrefetching(true)
     void qc.prefetchQuery({ queryKey: ['household'], queryFn: makeHouseholdQueryFn(qc) })
+    void qc.prefetchQuery({ queryKey: ['places'], queryFn: makePlacesQueryFn(qc) })
     qc.prefetchQuery({
       queryKey: ['products', null],
       queryFn: makeProductsQueryFn(undefined, qc),

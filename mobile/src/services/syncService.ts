@@ -8,6 +8,7 @@ import type {
   SyncAction
 } from '../types/inventory';
 import { normalizeLocation, LOCATION_SEPARATOR } from '../utils/locationUtils';
+import { amountOf } from '../types/inventory';
 
 export interface SyncStatusState {
   isOnline: boolean;
@@ -108,7 +109,7 @@ if (typeof window !== 'undefined') {
 // Recalculate local currentStock for a product
 export async function recalculateLocalStock(productId: number | string): Promise<number> {
   const entries = await db.stockEntries.where('productId').equals(productId).toArray();
-  const sum = entries.reduce((acc, entry) => acc + (entry.quantity || 0), 0);
+  const sum = entries.reduce((acc, entry) => acc + amountOf(entry), 0);
   const product = await db.products.get(productId);
   if (product) {
     product.currentStock = sum;
@@ -269,6 +270,7 @@ export async function updateStockEntryOffline(
   const updated: StockEntry = {
     ...existing,
     quantity: request.quantity,
+    count: request.count ?? existing.count,
     subType: request.subType,
     purchasedDate: request.purchasedDate,
     expiryDate: request.expiryDate,
@@ -420,9 +422,17 @@ export async function consumeStockOffline(
   const entry = await db.stockEntries.get(stockId);
   if (!entry) return;
 
-  const newQty = Math.max(0, entry.quantity - amountToConsume);
+  const newQty = Math.max(0, amountOf(entry) - amountToConsume);
   if (newQty === 0) {
     await deleteStockEntryOffline(stockId, apiConfig);
+  } else if ((entry.count ?? 1) > 1) {
+    // This app takes amounts, not packages, so what is left becomes one entry with the whole amount
+    const { subType, purchasedDate, expiryDate, location, notes } = entry;
+    await updateStockEntryOffline(
+      stockId,
+      { quantity: newQty, count: 1, subType, purchasedDate, expiryDate, location, notes },
+      apiConfig
+    );
   } else {
     await patchStockQuantityOffline(stockId, newQty, apiConfig);
   }

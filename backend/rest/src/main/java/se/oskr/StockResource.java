@@ -6,9 +6,11 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.NotFoundException;
 import java.util.List;
 import se.oskr.api.StockApi;
-import se.oskr.core.domain.StockEntry;
 import se.oskr.core.service.ProductService;
 import se.oskr.core.service.StockService;
+import se.oskr.model.CountChange;
+import se.oskr.model.KnownItem;
+import se.oskr.model.MoveRequest;
 import se.oskr.model.StockEntryPatch;
 import se.oskr.model.StockEntryRequest;
 
@@ -24,14 +26,14 @@ public class StockResource implements StockApi {
   @Override
   @RolesAllowed({"user", "admin"})
   public List<se.oskr.model.StockEntry> getExpiredStock() {
-    return stockService.listExpired().stream().map(this::toStockEntryDto).toList();
+    return stockService.listExpired().stream().map(StockEntryMapper::toDto).toList();
   }
 
   @Override
   @RolesAllowed({"user", "admin"})
   public List<se.oskr.model.StockEntry> getExpiringStock(Integer days) {
     int d = days != null ? days : 30;
-    return stockService.listExpiring(d).stream().map(this::toStockEntryDto).toList();
+    return stockService.listExpiring(d).stream().map(StockEntryMapper::toDto).toList();
   }
 
   @Override
@@ -45,7 +47,7 @@ public class StockResource implements StockApi {
   public se.oskr.model.StockEntry updateStockEntry(Long id, StockEntryPatch body) {
     return stockService
         .updateQuantity(id, body.getQuantity())
-        .map(this::toStockEntryDto)
+        .map(StockEntryMapper::toDto)
         .orElseThrow(NotFoundException::new);
   }
 
@@ -53,15 +55,8 @@ public class StockResource implements StockApi {
   @RolesAllowed("admin")
   public se.oskr.model.StockEntry replaceStockEntry(Long id, StockEntryRequest body) {
     return stockService
-        .update(
-            id,
-            body.getQuantity(),
-            body.getSubType(),
-            body.getPurchasedDate(),
-            body.getExpiryDate(),
-            body.getLocation(),
-            body.getNotes())
-        .map(this::toStockEntryDto)
+        .update(id, StockEntryMapper.toData(body))
+        .map(StockEntryMapper::toDto)
         .orElseThrow(NotFoundException::new);
   }
 
@@ -73,18 +68,35 @@ public class StockResource implements StockApi {
     }
   }
 
-  private se.oskr.model.StockEntry toStockEntryDto(StockEntry e) {
-    se.oskr.model.StockEntry dto = new se.oskr.model.StockEntry();
-    dto.setId(e.id);
-    dto.setProductId(e.product.id);
-    dto.setQuantity(e.quantity);
-    dto.setSubType(e.subType);
-    dto.setPurchasedDate(e.purchasedDate);
-    dto.setExpiryDate(e.expiryDate);
-    dto.setLocation(e.location);
-    dto.setNotes(e.notes);
-    String status = e.product.category.expiryStatus(e.expiryDate);
-    dto.setExpiryStatus(status != null ? se.oskr.model.ExpiryStatus.fromValue(status) : null);
-    return dto;
+  @Override
+  @RolesAllowed("admin")
+  public se.oskr.model.StockEntry moveStockEntry(Long id, MoveRequest body) {
+    return stockService
+        .move(id, body.getLocation())
+        .map(StockEntryMapper::toDto)
+        .orElseThrow(NotFoundException::new);
+  }
+
+  @Override
+  @RolesAllowed("admin")
+  public void changeStockEntryCount(Long id, CountChange body) {
+    if (!stockService.changeCount(id, body.getChange(), body.getOperationId())) {
+      throw new NotFoundException();
+    }
+  }
+
+  @Override
+  @RolesAllowed({"user", "admin"})
+  public List<KnownItem> listKnownItems() {
+    return stockService.listKnownItems().stream()
+        .map(
+            item -> {
+              KnownItem dto = new KnownItem();
+              dto.setProductId(item.productId());
+              dto.setName(item.name());
+              dto.setQuantity(item.quantity());
+              return dto;
+            })
+        .toList();
   }
 }

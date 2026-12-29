@@ -49,6 +49,7 @@ import { QuantityKeypadModal } from './components/QuantityKeypadModal';
 import { CategoryManagementModal } from './components/CategoryManagementModal';
 import { isSubLocationOf, getAllDistinctLocations } from './utils/locationUtils';
 import { Search, Plus, PackageX, RefreshCw, ShoppingBag, MapPin, X as XIcon } from 'lucide-react';
+import { amountOf } from './types/inventory';
 
 export function App() {
   const products = useLiveQuery(() => db.products.toArray(), []) || [];
@@ -265,7 +266,7 @@ export function App() {
       let remainingToConsume = amount;
       for (const entry of pEntries) {
         if (remainingToConsume <= 0) break;
-        const draw = Math.min(entry.quantity, remainingToConsume);
+        const draw = Math.min(amountOf(entry), remainingToConsume);
         await consumeStockOffline(entry.id, draw, apiConfig);
         remainingToConsume -= draw;
       }
@@ -298,7 +299,7 @@ export function App() {
       if (!hasMatchingLocation) return false;
     }
 
-    const currentStock = product.currentStock ?? pStockEntries.reduce((acc, s) => acc + (s.quantity || 0), 0);
+    const currentStock = product.currentStock ?? pStockEntries.reduce((acc, s) => acc + amountOf(s), 0);
 
     if (activeFilter === 'low') {
       if (product.targetQuantity <= 0) return false;

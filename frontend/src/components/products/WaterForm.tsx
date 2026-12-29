@@ -2,7 +2,7 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Product, ProductPayload } from '../../types'
 import { useHousehold } from '../../hooks/useHousehold'
-import { formatNumber } from '../stock/unitStep'
+import { formatNumber } from '../stock/amounts'
 
 interface Props {
     initial?: Product

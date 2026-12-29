@@ -22,12 +22,18 @@ API functions:
 - `src/api/auth.ts` — `/login`, `/logout`, `/me`
 - `src/api/products.ts` — CRUD and checklist answers for products + stock entries scoped to a product (`/products/:id/stock`)
 - `src/api/stock.ts` — cross-product stock queries (`/stock/expired`, `/stock/expiring`) and stock entry mutations
+- `src/api/places.ts` — places and boxes
 - `src/api/household.ts` — people and days (`null` until set up)
 
-Query-key namespaces: `['products', ...]`, `['stock', ...]` and `['household']`. Saving the household changes targets, so it invalidates the other two. Mutations that affect both namespaces (e.g. adding/deleting a stock entry) must invalidate both.
+Query-key namespaces: `['products', ...]`, `['stock', ...]`, `['places']` and `['household']`. Saving the household changes targets, so it invalidates the other two. Mutations that affect both namespaces (e.g. adding/deleting a stock entry) must invalidate both.
 
 ### Checklist
 `src/components/checklist/checklist.ts` decides a need's status and the progress; use it rather than comparing amounts in components. `starterNeeds.ts` holds the official advice that a new household starts from. The fields `area`, `tracking`, `answer` and `followsHousehold` can be missing in data cached by version 0.29 or older.
+
+### Items and places
+An entry is `count` packages of `quantity` each. `count` can be missing in data cached by version 0.30 or older, which means one. Format amounts with `components/stock/amounts.ts`. `ItemForm` both adds and edits; `ItemList` shows items one can take from.
+
+Places are referred to by **name**, so that a place added offline works before it has an ID. That is also why renaming and deleting need the server.
 
 ### Login
 `AuthProvider` asks `/me` who is logged in and shows `LoginPage` when nobody is. The session is an HttpOnly cookie, so code never sees it. Only the last known user (no password) is in `localStorage`, so that the app opens offline. A `401` on any request shows the login page over the mounted app, so forms keep their content.
@@ -38,6 +44,7 @@ Hide controls that change data behind `useCanWrite()`, and put routes for such p
 - `src/offline/db.ts` — Dexie database: `pendingOps` (queued changes) and `queryCache` (saved query data).
 - The mutation hooks queue a change when the backend cannot be reached and update the cache themselves. Entries created offline have negative temporary IDs.
 - `SyncProvider` sends the queue in order: when the backend is back, after a login, and at startup. It removes a change only when the server has accepted it or rejected it as invalid (`400`, `404`). Every other failure keeps the queue and stops. `SyncProvider.test.tsx` covers this; losing or doubling changes here is the worst bug the app can have.
+- Send relative changes where people may act at the same time (`CHANGE_COUNT`), with an `operationId` made **before** the first attempt and reused in the queue. Otherwise an answer lost on the way counts twice. `serverCount` in a cached entry is what the queued changes are added to.
 - `client.ts` turns statuses into error classes. `408` and `429` deliberately do not become `ClientError`.
 - `BackendStatusProvider` polls `/q/health/ready`.
 

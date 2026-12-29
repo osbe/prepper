@@ -131,7 +131,7 @@ What you want to stock, and how much of it.
 | `category` | enum | see below |
 | `unit` | enum | see below |
 | `targetQuantity` | double | ≥ 0. How much you want on hand |
-| `currentStock` | double | **read-only, server-computed** — the sum of all its stock entries |
+| `currentStock` | double | **read-only, server-computed** — the sum of `count × quantity` over its stock entries |
 | `notes` | string | ≤ 255 chars |
 | `area` | enum | Part of the checklist. From the category if left out on create |
 | `tracking` | enum | `AMOUNT` (default) or `CHECK`: something one has or lacks. A `CHECK` has target `0` |
@@ -149,15 +149,29 @@ A specific batch you actually own, belonging to one product.
 |---|---|---|
 | `id` | int64 | |
 | `productId` | int64 | read-only; set by the route you POST to |
-| `quantity` | double | ≥ 0 |
+| `quantity` | double | ≥ 0. The amount in **one** package |
+| `count` | int | ≥ 1. Number of packages. Left out: `1` on create, unchanged on PUT |
 | `subType` | string | ≤ 255 chars. Variant, e.g. `"Spaghetti"` for a Pasta product |
 | `purchasedDate` | date | `YYYY-MM-DD`, optional |
 | `expiryDate` | date | `YYYY-MM-DD`, **required on create and on PUT** |
-| `location` | string | ≤ 255 chars, e.g. `"Basement"` |
+| `location` | string | ≤ 255 chars. The name of a place. An unknown name creates it |
+| `operationId` | uuid | Only in requests. Send the same one when repeating a create, see section 6 |
 | `notes` | string | ≤ 255 chars |
 | `expiryStatus` | enum\|null | **read-only, server-computed** — `EXPIRED`, `APPROACHING`, or absent |
 
 One product has many stock entries. There is no nesting beyond it.
+
+### Place
+
+`id`, `name` and `inside`. A box is a place with `inside` set to the name of the place it stands in,
+one level deep. Names are unique, regardless of case.
+
+`PUT /places` with `{"name": "Box 1", "inside": "Garage"}` creates what is missing, and otherwise
+moves the box. Its contents follow, since entries only refer to the box.
+
+### KnownItem
+
+`productId`, `name` and `quantity` of everything bought so far, also what is used up. For suggestions.
 
 ### Household
 
@@ -201,11 +215,18 @@ display strings. The backend never returns human-readable labels.
 | `GET` | `/products/{id}/stock` | user | Oldest expiry first |
 | `POST` | `/products/{id}/stock` | admin | Returns `200` |
 | `PUT` | `/stock/{id}` | admin | Replaces all fields |
-| `PATCH` | `/stock/{id}` | admin | Quantity only |
+| `POST` | `/stock/{id}/count-changes` | admin | `204`. Takes packages or puts them back |
+| `PUT` | `/stock/{id}/place` | admin | Place only. `{"location": null}` for none |
+| `PATCH` | `/stock/{id}` | admin | Quantity per package only |
 | `DELETE` | `/stock/{id}` | admin | `204` |
 | `GET` | `/stock/expired` | user | |
 | `GET` | `/stock/expiring?days=N` | user | `days` defaults to 30 |
 | `GET` | `/stock/low` | user | Returns `Product`s, not stock entries |
+| `GET` | `/stock/known` | user | By name |
+| `GET` | `/places` | user | By name |
+| `PUT` | `/places` | admin | Creates or moves. `409` if it would put a box in a box |
+| `PUT` | `/places/{id}` | admin | Renames. `409` if the name is taken |
+| `DELETE` | `/places/{id}` | admin | `204`. `409` unless empty |
 | `GET` | `/q/health` | none | Also `/q/health/live`, `/q/health/ready` |
 
 Successful creates return `200`, not `201`, and carry no `Location` header. Deletes return `204`
@@ -231,21 +252,15 @@ all four. This is the most common way to corrupt data through this API.
 
 Always read the current entity, apply your change to the full object, and send everything back.
 The exceptions are `area`, `tracking` and `followsHousehold` on a product: left out, they stay as
-they are, so that clients which do not know them cannot erase them. `answer` is not part of the PUT.
+they are, so that clients which do not know them cannot erase them. The same goes for `count` on a
+stock entry. `answer` is not part of the PUT.
 
-For the common case of "I used some of this", use `PATCH` instead:
-
-```json
-PATCH /stock/{id}
-{"quantity": 6}
-```
-
-`PATCH` accepts `quantity` and nothing else, and leaves every other field alone.
+For the common case of "I used some of this", see *Consuming stock* below.
 
 ### No optimistic locking
 
 There is no `version` field, no `ETag`, and no `If-Match` support. Concurrent writes are
-last-write-wins with no conflict detection. If your app queues edits while offline and replays
+last-write-wins with no conflict detection, except count changes, which add up. If your app queues edits while offline and replays
 them later, it will silently overwrite anything changed in the meantime. Either keep the app
 online-only for writes, or reconcile in the client before replaying.
 
@@ -254,9 +269,19 @@ When you replay a queue, only drop an edit once the server has accepted it or ca
 
 ### Consuming stock
 
-There is no "consume" operation. Draw stock down yourself: `PATCH` the entry to its new
-quantity, and `DELETE` it once it reaches zero — an entry at quantity `0` is legal and will keep
-appearing in expiry reports, so deleting it is usually what you want.
+Send what changed, not what is left:
+
+```json
+POST /stock/{id}/count-changes
+{"change": -1, "operationId": "0c6b0f5e-6b1c-4d53-8a55-6f7b0d6b8a10"}
+```
+
+Two people who each take one while offline have then taken two. The entry is deleted when none are
+left. Make a new `operationId` for each take **before** the first attempt, and use the same one when
+you send it again: a repeated ID is accepted but not counted twice. `POST /products/{id}/stock` takes
+an `operationId` for the same reason.
+
+`PATCH /stock/{id}` sets the quantity per package, for a package that is partly used.
 
 Entries are returned oldest-expiry-first precisely so you can implement first-expired-first-out:
 consume from the head of `GET /products/{id}/stock`.
@@ -313,6 +338,7 @@ spec and the server agree by construction. Mirror them in your forms to fail fas
 | `HouseholdRequest.days` | required, 1–365 |
 | `HouseholdRequest.starterNeeds` | ≤ 100 products |
 | `StockEntryRequest.quantity` | required, ≥ 0 |
+| `StockEntryRequest.count` | ≥ 1 |
 | `StockEntryRequest.expiryDate` | required, `YYYY-MM-DD` |
 | `StockEntryRequest.subType` / `location` / `notes` | ≤ 255 chars |
 | `StockEntryPatch.quantity` | required, ≥ 0 |
@@ -329,6 +355,7 @@ The 255-character limits are not arbitrary: the underlying columns are `varchar(
 | `401` | Missing or invalid credentials, or an ended session | Empty |
 | `403` | Authenticated but lacking the role (a `user` attempting a write) | Empty |
 | `404` | No such id, or no such parent product | Empty |
+| `409` | The place name is taken, the place is not empty, or a box would stand in a box | `text/plain`, in English |
 
 `401`, `403` and `404` have empty bodies. Do not try to parse them; map the status code to a
 message yourself.

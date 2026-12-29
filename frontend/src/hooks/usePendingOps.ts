@@ -10,7 +10,7 @@ function toPendingIds(ops: PendingOp[]): Set<number> {
   const ids = new Set<number>()
   for (const op of ops) {
     if (op.type === 'ADD' && op.tempId !== null) ids.add(op.tempId)
-    else if ((op.type === 'PATCH' || op.type === 'UPDATE') && op.entryId !== null) ids.add(op.entryId)
+    else if (['PATCH', 'UPDATE', 'CHANGE_COUNT', 'MOVE'].includes(op.type) && op.entryId !== null) ids.add(op.entryId)
   }
   return ids
 }

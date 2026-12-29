@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { applyOpsToCache, applyProductOpsToCache } from './applyOpsToCache'
+import { applyOpsToCache, settleCount, applyProductOpsToCache } from './applyOpsToCache'
 import type { Product, StockEntry } from '../types'
 import type { PendingOp } from './db'
 
@@ -74,7 +74,7 @@ describe('applyOpsToCache', () => {
   it('ignores ops with unknown entryId', () => {
     const original = [entry(1)]
     const result = applyOpsToCache(original, [op({ type: 'DELETE', entryId: 999 })])
-    expect(result).toEqual(original)
+    expect(result).toMatchObject(original)
   })
 
   it('returns empty array when all entries are deleted', () => {
@@ -99,5 +99,42 @@ describe('applyProductOpsToCache', () => {
     expect(applyProductOpsToCache([radio], [op({ type: 'UPDATE_PRODUCT', payload })])).toEqual([
       { ...radio, name: 'Radio 2' },
     ])
+  })
+
+  describe('count', () => {
+    const take = (change = -1) => op({ type: 'CHANGE_COUNT', entryId: 1, payload: { change, operationId: 'x' } })
+    const counts = (entries: StockEntry[]) => entries.map((e) => e.count)
+
+    it('adds up the changes, and applying them again gives the same result', () => {
+      const once = applyOpsToCache([{ ...entry(1), count: 6 }], [take(), take()])
+      expect(counts(once)).toEqual([4])
+      expect(counts(applyOpsToCache(once, [take(), take()]))).toEqual([4])
+      expect(counts(applyOpsToCache(once, [take(), take(), take()]))).toEqual([3])
+    })
+
+    it('hides the entry when the last one is taken', () => {
+      expect(applyOpsToCache([{ ...entry(1), count: 1 }], [take()])).toEqual([])
+    })
+
+    it('counts entries saved by older versions as one', () => {
+      expect(counts(applyOpsToCache([entry(1)], [take(2)]))).toEqual([3])
+    })
+
+    it('keeps the count when a change has been sent and the rest is still queued', () => {
+      const [shown] = applyOpsToCache([{ ...entry(1), count: 6 }], [take(), take()])
+      const settled = settleCount(shown, take())
+      expect(counts(applyOpsToCache([settled], [take()]))).toEqual([4])
+      expect(counts(applyOpsToCache([settleCount(settled, take())], []))).toEqual([4])
+    })
+
+    it('an edit without a count leaves it alone', () => {
+      const edit = op({ type: 'UPDATE', entryId: 1, payload: { quantity: 2 } })
+      expect(counts(applyOpsToCache([{ ...entry(1), count: 6 }], [take(), edit]))).toEqual([5])
+    })
+  })
+
+  it('MOVE changes only the place', () => {
+    const [moved] = applyOpsToCache([entry(1)], [op({ type: 'MOVE', entryId: 1, payload: { location: 'Attic' } })])
+    expect(moved).toMatchObject({ ...entry(1), location: 'Attic' })
   })
 })

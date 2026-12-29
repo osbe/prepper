@@ -1,4 +1,5 @@
 import type { StockEntry } from '../types/inventory';
+import { amountOf } from '../types/inventory';
 
 export const LOCATION_SEPARATOR = ' / ';
 
@@ -144,7 +145,7 @@ export function buildLocationTree(
   } {
     let itemCount = node.stockEntries.length;
     let directItemCount = node.stockEntries.length;
-    let totalQuantity = node.stockEntries.reduce((sum, e) => sum + (e.quantity || 0), 0);
+    let totalQuantity = node.stockEntries.reduce((sum, e) => sum + amountOf(e), 0);
     let expiringCount = node.stockEntries.filter(e => e.expiryStatus === 'APPROACHING').length;
     let expiredCount = node.stockEntries.filter(e => e.expiryStatus === 'EXPIRED').length;
 

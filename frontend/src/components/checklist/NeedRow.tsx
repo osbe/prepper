@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { Answer, Product } from '../../types'
-import { formatNumber } from '../stock/unitStep'
+import { formatNumber } from '../stock/amounts'
 import ProgressBar from '../ui/ProgressBar'
 import { EditIcon } from '../ui/icons'
 import { needStatus } from './checklist'

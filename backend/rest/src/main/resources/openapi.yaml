@@ -301,6 +301,103 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         "403":
           $ref: '#/components/responses/Forbidden'
+  /places:
+    get:
+      summary: List places and boxes, by name
+      operationId: listPlaces
+      tags:
+        - Places
+      responses:
+        "200":
+          description: All places
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Place'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+    put:
+      summary: Create a place, or move a box
+      description: >
+        Finds the place by name, without regard to case, and creates it if it is new.
+        Everything in a box follows it. A box cannot stand in a box.
+      operationId: savePlace
+      tags:
+        - Places
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceRequest'
+      responses:
+        "200":
+          description: The saved place
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Place'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /places/{id}:
+    put:
+      summary: Rename a place
+      operationId: renamePlace
+      tags:
+        - Places
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PlaceName'
+      responses:
+        "200":
+          description: The renamed place
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Place'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+    delete:
+      summary: Delete an empty place
+      operationId: deletePlace
+      tags:
+        - Places
+      parameters:
+        - $ref: '#/components/parameters/id'
+      responses:
+        "204":
+          description: Deleted
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "409":
+          $ref: '#/components/responses/Conflict'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
   /stock/expired:
     get:
       summary: Get stock entries that have already expired, oldest expiry first
@@ -370,6 +467,83 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         "403":
           $ref: '#/components/responses/Forbidden'
+  /stock/known:
+    get:
+      summary: List what the household has bought, also when it is used up
+      operationId: listKnownItems
+      tags:
+        - Stock
+      responses:
+        "200":
+          description: Names with the package size used last
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/KnownItem'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /stock/{id}/place:
+    put:
+      summary: Move a stock entry
+      operationId: moveStockEntry
+      tags:
+        - Stock
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MoveRequest'
+      responses:
+        "200":
+          description: The moved entry
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockEntry'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /stock/{id}/count-changes:
+    post:
+      summary: Take packages from a stock entry, or put them back
+      description: >
+        Says what to change and not the new total, so that two people who each take one have
+        taken two. The entry is deleted when none are left. Safe to repeat with the same
+        `operationId`.
+      operationId: changeStockEntryCount
+      tags:
+        - Stock
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CountChange'
+      responses:
+        "204":
+          description: Changed, now or by an earlier request with the same `operationId`
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
   /stock/{id}:
     put:
       summary: Update all fields of a stock entry
@@ -400,7 +574,7 @@ paths:
         "403":
           $ref: '#/components/responses/Forbidden'
     patch:
-      summary: Update remaining quantity of a stock entry
+      summary: Update the amount in each package of a stock entry
       operationId: updateStockEntry
       tags:
         - Stock
@@ -485,6 +659,14 @@ components:
       description: >
         Authenticated, but the user lacks the role this operation requires. Writes
         require the `admin` role. The body is empty.
+    Conflict:
+      description: >
+        Not possible with the places as they are now: a box in a box, a name that is taken,
+        or a place that is not empty.
+      content:
+        text/plain:
+          schema:
+            type: string
     NotFound:
       description: >
         No resource exists with the given id. For the nested stock routes this also
@@ -704,11 +886,85 @@ components:
             Whether the target changes with the household's people and days.
         answer:
           $ref: '#/components/schemas/Answer'
+    Place:
+      type: object
+      required:
+        - id
+        - name
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+        inside:
+          type: string
+          description: For a box, the name of the place it stands in.
+    PlaceRequest:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+        inside:
+          type: string
+          maxLength: 255
+          description: Leave out for a place that is not a box. Created if it is new.
+    PlaceName:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          minLength: 1
+          maxLength: 255
+    MoveRequest:
+      type: object
+      properties:
+        location:
+          type: string
+          maxLength: 255
+          description: Name of the place. Created if it is new. Leave out for no place.
+    CountChange:
+      type: object
+      required:
+        - change
+        - operationId
+      properties:
+        change:
+          type: integer
+          format: int32
+          minimum: -10000
+          maximum: 10000
+          description: Negative to take packages, positive to put them back.
+        operationId:
+          type: string
+          format: uuid
+          description: Made up by the client. Use the same one when sending again.
+    KnownItem:
+      type: object
+      required:
+        - productId
+        - name
+        - quantity
+      properties:
+        productId:
+          type: integer
+          format: int64
+        name:
+          type: string
+        quantity:
+          type: number
+          format: double
     StockEntryRequest:
       type: object
       description: >
         The full state of a stock entry. PUT replaces every field, so any optional field
-        omitted here is written as null — send the whole entry back, not just what changed.
+        omitted here is written as null, except `count` — send the whole entry back, not just what changed.
       required:
         - quantity
         - expiryDate
@@ -717,6 +973,20 @@ components:
           type: number
           format: double
           minimum: 0
+          description: Amount in one package.
+        count:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 10000
+          description: >
+            Number of equal packages. Left out, it is 1 on create and unchanged on PUT.
+        operationId:
+          type: string
+          format: uuid
+          description: >
+            Only for create. Sending again with the same one returns the first entry instead
+            of adding another. `404` if that has been deleted since.
         subType:
           type: string
           maxLength: 255
@@ -730,6 +1000,7 @@ components:
         location:
           type: string
           maxLength: 255
+          description: Name of the place. Created if it is new.
         notes:
           type: string
           maxLength: 255
@@ -745,6 +1016,11 @@ components:
         quantity:
           type: number
           format: double
+          description: Amount in one package.
+        count:
+          type: integer
+          format: int32
+          description: Number of equal packages.
         subType:
           type: string
           description: Variant or sub-type of the product (e.g. "Spaghetti" for a Pasta product)

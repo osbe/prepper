@@ -1,13 +1,15 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import type { QueryClient } from '@tanstack/react-query'
 import {
+  changeStockEntryCount,
   deleteStockEntry,
   getExpiredStock,
   getExpiringStock,
-  patchStockEntry,
+  getKnownItems,
+  moveStockEntry,
   putStockEntry,
 } from '../api/stock'
-import type { StockEntry, StockEntryPayload } from '../types'
+import type { KnownItem, StockEntry, StockEntryPayload } from '../types'
 import { useBackendStatus } from '../context/useBackendStatus'
 import { isBackendUnreachable } from '../api/client'
 import { db } from '../offline/db'
@@ -43,34 +45,84 @@ export const useExpiringStock = (days = 30) => {
   })
 }
 
-export const usePatchStock = () => {
+export const useKnownItems = () => {
+  const qc = useQueryClient()
+  return useQuery({
+    queryKey: ['stock', 'known'],
+    queryFn: async () => {
+      try {
+        return await getKnownItems()
+      } catch (e) {
+        if (!isBackendUnreachable(e)) throw e
+        return qc.getQueryData<KnownItem[]>(['stock', 'known']) ?? []
+      }
+    },
+  })
+}
+
+/** Takes packages, or puts them back. The entry disappears when none are left. */
+export const useChangeCount = () => {
   const qc = useQueryClient()
   const isOffline = useBackendStatus()
   return useMutation({
-    mutationFn: async ({ id, quantity }: { id: number; quantity: number }): Promise<StockEntry> => {
-      if (!isOffline) {
+    mutationFn: async ({ entry, change }: { entry: StockEntry; change: number }): Promise<void> => {
+      // The same ID for the first try and the queue, or a lost answer would count twice
+      const operationId = crypto.randomUUID()
+      if (!isOffline && entry.id > 0) {
         try {
-          return await patchStockEntry(id, quantity)
+          await changeStockEntryCount(entry.id, change, operationId)
+          return
         } catch (e) {
           if (!isBackendUnreachable(e)) throw e
         }
       }
-      const foundProductId = findProductIdInCache(qc, id)
-      if (foundProductId === null) console.warn('[usePatchStock] productId not found in cache for entryId', id)
-      const productId = foundProductId ?? 0
       await db.pendingOps.add({
-        type: 'PATCH',
-        productId,
-        entryId: id,
+        type: 'CHANGE_COUNT',
+        productId: entry.productId,
+        entryId: entry.id,
         tempId: null,
-        payload: { quantity },
+        payload: { change, operationId },
         createdAt: Date.now(),
       })
-      return { id, quantity } as StockEntry
     },
-    onSuccess: () => {
+    // Also after an error: someone else may have taken the last one
+    onSettled: () => {
       qc.invalidateQueries({ queryKey: ['products'] })
       qc.invalidateQueries({ queryKey: ['stock'] })
+      saveQueryCache()
+    },
+  })
+}
+
+export const useMoveStock = () => {
+  const qc = useQueryClient()
+  const isOffline = useBackendStatus()
+  return useMutation({
+    mutationFn: async (moves: { entry: StockEntry; location: string | null }[]): Promise<void> => {
+      for (const { entry, location } of moves) {
+        if (!isOffline && entry.id > 0) {
+          try {
+            await moveStockEntry(entry.id, location)
+            continue
+          } catch (e) {
+            if (!isBackendUnreachable(e)) throw e
+          }
+        }
+        await db.pendingOps.add({
+          type: 'MOVE',
+          productId: entry.productId,
+          entryId: entry.id,
+          tempId: null,
+          payload: { location },
+          createdAt: Date.now(),
+        })
+      }
+    },
+    // Also after an error: some of them may have been moved
+    onSettled: () => {
+      qc.invalidateQueries({ queryKey: ['products'] })
+      qc.invalidateQueries({ queryKey: ['stock'] })
+      qc.invalidateQueries({ queryKey: ['places'] })
       saveQueryCache()
     },
   })
@@ -80,17 +132,16 @@ export const useUpdateStock = () => {
   const qc = useQueryClient()
   const isOffline = useBackendStatus()
   return useMutation({
-    mutationFn: async ({ id, ...payload }: { id: number } & StockEntryPayload): Promise<StockEntry> => {
-      if (!isOffline) {
+    mutationFn: async (
+      { id, productId, ...payload }: { id: number; productId: number } & StockEntryPayload,
+    ): Promise<StockEntry> => {
+      if (!isOffline && id > 0) {
         try {
           return await putStockEntry(id, payload)
         } catch (e) {
           if (!isBackendUnreachable(e)) throw e
         }
       }
-      const foundProductId = findProductIdInCache(qc, id)
-      if (foundProductId === null) console.warn('[useUpdateStock] productId not found in cache for entryId', id)
-      const productId = foundProductId ?? 0
       await db.pendingOps.add({
         type: 'UPDATE',
         productId,
@@ -99,11 +150,12 @@ export const useUpdateStock = () => {
         payload,
         createdAt: Date.now(),
       })
-      return { id, ...payload } as StockEntry
+      return { id, productId, ...payload } as StockEntry
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['products'] })
       qc.invalidateQueries({ queryKey: ['stock'] })
+      qc.invalidateQueries({ queryKey: ['places'] })
       saveQueryCache()
     },
   })
@@ -114,7 +166,7 @@ export const useDeleteStock = () => {
   const isOffline = useBackendStatus()
   return useMutation({
     mutationFn: async (id: number): Promise<void> => {
-      if (!isOffline) {
+      if (!isOffline && id > 0) {
         try {
           await deleteStockEntry(id)
           return

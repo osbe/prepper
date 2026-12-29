@@ -3,17 +3,16 @@ import { Link } from 'react-router-dom'
 import type { StockEntry, Product } from '../../types'
 import { NO_EXPIRY_DATE } from '../../types'
 import { useFormatDate } from '../../i18n/useFormatDate'
-import { groupStockEntries } from '../stock/groupStockEntries'
-import { formatNumber } from '../stock/unitStep'
+import { usePlaces } from '../../hooks/usePlaces'
+import { placeLabel } from '../places/placeLabel'
+import { formatPackages } from '../stock/amounts'
 
 function StockAlertRow({
   entry,
-  count,
   products,
   color,
 }: {
   entry: StockEntry
-  count: number
   products: Product[]
   color: 'red' | 'yellow'
 }) {
@@ -21,7 +20,7 @@ function StockAlertRow({
   const formatDate = useFormatDate()
   const product = products.find((p) => p.id === entry.productId)
   const groupName = product?.name ?? t('dashboard.product_fallback', { id: entry.productId })
-  const unit = product ? t(`units.${product.unit}`) : ''
+  const { data: places = [] } = usePlaces()
   const borderColor = color === 'red' ? 'border-red-500' : 'border-yellow-500'
   const actionColor = color === 'red' ? 'text-red-600 dark:text-red-400' : 'text-yellow-600 dark:text-yellow-400'
   const href = product?.category === 'WATER' ? '/water' : `/food/${entry.productId}`
@@ -36,8 +35,8 @@ function StockAlertRow({
       </p>
       <p className="text-sm text-gray-500 dark:text-gray-400 mt-0.5">
         {entry.subType && `${groupName} · `}
-        {count > 1 && `${count} × `}{formatNumber(entry.quantity)} {unit}{entry.expiryDate && entry.expiryDate !== NO_EXPIRY_DATE && ` · ${t('dashboard.expires', { date: formatDate(entry.expiryDate) })}`}
-        {entry.location && ` · ${entry.location}`}
+        {product && formatPackages(entry, product.unit, (unit) => t(`units.${unit}`))}{entry.expiryDate && entry.expiryDate !== NO_EXPIRY_DATE && ` · ${t('dashboard.expires', { date: formatDate(entry.expiryDate) })}`}
+        {entry.location && ` · ${placeLabel(places, entry.location)}`}
       </p>
       {entry.expiryStatus && product && (
         <p className={`text-xs mt-1 ${actionColor}`}>
@@ -64,8 +63,8 @@ export default function ExpirySection({ id, heading, entries, products, color }:
         {heading}
       </h2>
       <div className="space-y-2">
-        {groupStockEntries(entries).map(({ representative, count }) => (
-          <StockAlertRow key={representative.id} entry={representative} count={count} products={products} color={color} />
+        {entries.map((entry) => (
+          <StockAlertRow key={entry.id} entry={entry} products={products} color={color} />
         ))}
       </div>
     </section>

@@ -62,7 +62,9 @@ export interface Product {
 }
 
 export interface StockEntryRequest {
-  quantity: number;
+  quantity: number;       // per package
+  count?: number;         // left out: 1 on create, unchanged on update
+  operationId?: string;   // lets the server recognise a repeated create
   subType?: string;
   purchasedDate?: string; // YYYY-MM-DD
   expiryDate: string;     // YYYY-MM-DD (required)
@@ -73,7 +75,8 @@ export interface StockEntryRequest {
 export interface StockEntry {
   id: number | string; // Can be string for temp offline items
   productId: number | string;
-  quantity: number;
+  quantity: number;       // per package
+  count?: number;         // number of packages
   subType?: string;
   purchasedDate?: string;
   expiryDate: string;
@@ -82,6 +85,9 @@ export interface StockEntry {
   expiryStatus?: ExpiryStatus | null;
   isTemp?: boolean;
 }
+
+/** Everything in the entry, all packages together. */
+export const amountOf = (entry: StockEntry) => (entry.quantity || 0) * (entry.count ?? 1);
 
 export interface StockEntryPatch {
   quantity: number;

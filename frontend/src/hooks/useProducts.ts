@@ -1,4 +1,4 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueries, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   answerProduct,
   createProduct,
@@ -24,6 +24,21 @@ async function getPendingProductOps() {
     .sortBy('createdAt')
 }
 
+/** The server's stock figures do not know about changes that are still queued. */
+async function withPendingStock(products: Product[], qc: ReturnType<typeof useQueryClient>) {
+  const stockOps = await db.pendingOps
+    .filter((op) => ['ADD', 'PATCH', 'UPDATE', 'DELETE', 'CHANGE_COUNT'].includes(op.type))
+    .sortBy('createdAt')
+  if (stockOps.length === 0) return products
+  return products.map((product) => {
+    const ops = stockOps.filter((op) => op.productId === product.id)
+    const cached = qc.getQueryData<StockEntry[]>(['products', product.id, 'stock'])
+    if (ops.length === 0 || !cached) return product
+    const entries = applyOpsToCache(cached.filter((e) => e.id > 0), ops)
+    return { ...product, currentStock: entries.reduce((sum, e) => sum + e.quantity * (e.count ?? 1), 0) }
+  })
+}
+
 export function makeProductsQueryFn(category: Category | undefined, qc: ReturnType<typeof useQueryClient>) {
   return async () => {
     let products: Product[]
@@ -47,6 +62,8 @@ export function makeProductsQueryFn(category: Category | undefined, qc: ReturnTy
         }
       }
     }
+
+    products = await withPendingStock(products, qc)
 
     // Always apply pending product ops so offline-created/edited/deleted products are visible
     const ops = await getPendingProductOps()
@@ -268,12 +285,33 @@ export const useDeleteProduct = () => {
   })
 }
 
-export const useAddStockEntry = (productId: number) => {
+/** Everything in store, for all needs. The layout has fetched it at startup. */
+export const useAllStock = () => {
+  const qc = useQueryClient()
+  const { data: products = [], isLoading } = useProducts()
+  return useQueries({
+    queries: products.map((p) => ({
+      queryKey: ['products', p.id, 'stock'],
+      queryFn: makeProductStockQueryFn(p.id, qc),
+    })),
+    combine: (results) => ({
+      entries: results.flatMap((r) => r.data ?? []),
+      isLoading: isLoading || results.some((r) => r.isLoading),
+      isError: results.some((r) => r.isError && !r.data),
+    }),
+  })
+}
+
+export const useAddStockEntry = () => {
   const qc = useQueryClient()
   const isOffline = useBackendStatus()
   return useMutation({
-    mutationFn: async (payload: StockEntryPayload): Promise<StockEntry> => {
-      if (!isOffline) {
+    mutationFn: async (
+      { productId, ...item }: StockEntryPayload & { productId: number },
+    ): Promise<StockEntry> => {
+      // The same ID for the first try and the queue: the server may have saved it before we lost contact
+      const payload = { ...item, operationId: crypto.randomUUID() }
+      if (!isOffline && productId > 0) {
         try {
           return await addStockEntry(productId, payload)
         } catch (e) {
@@ -281,29 +319,14 @@ export const useAddStockEntry = (productId: number) => {
         }
       }
       const tempId = -Date.now()
-      await db.pendingOps.add({
-        type: 'ADD',
-        productId,
-        entryId: null,
-        tempId,
-        payload,
-        createdAt: Date.now(),
-      })
-      return {
-        id: tempId,
-        productId,
-        quantity: payload.quantity,
-        subType: payload.subType ?? null,
-        purchasedDate: payload.purchasedDate ?? null,
-        expiryDate: payload.expiryDate ?? null,
-        location: payload.location ?? null,
-        notes: payload.notes ?? null,
-        expiryStatus: null,
-      }
+      const op = { type: 'ADD' as const, productId, entryId: null, tempId, payload, createdAt: Date.now() }
+      await db.pendingOps.add(op)
+      return applyOpsToCache([], [op])[0]
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['products'] })
       qc.invalidateQueries({ queryKey: ['stock'] })
+      qc.invalidateQueries({ queryKey: ['places'] })
       saveQueryCache()
     },
   })

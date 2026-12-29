@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { useProducts } from '../hooks/useProducts'
 import { useCanWrite } from '../context/useAuth'
-import WaterDetailPage from './WaterDetailPage'
+import FoodDetailPage from './FoodDetailPage'
 import WaterWidget from '../components/dashboard/WaterWidget'
 
 export default function WaterPage() {
@@ -18,5 +18,5 @@ export default function WaterPage() {
         return canWrite ? <WaterWidget /> : <p className="text-gray-500 dark:text-gray-400 text-sm p-4">{t('products.no_stock')}</p>
     }
 
-    return <WaterDetailPage forceId={waterProduct.id} />
+    return <FoodDetailPage forceId={waterProduct.id} />
 }

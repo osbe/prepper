@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next'
 import { setLanguage } from '../../i18n'
 import { useOnlineStatus } from '../../hooks/useOnlineStatus'
 import { useTheme } from '../../context/useTheme'
-import { useAuth } from '../../context/useAuth'
+import { useAuth, useCanWrite } from '../../context/useAuth'
 import { useBackendStatus } from '../../context/useBackendStatus'
 import SyncStatusBadge from './SyncStatusBadge'
 
@@ -13,6 +13,7 @@ export default function Navbar() {
   const isOnline = useOnlineStatus()
   const { theme, setTheme } = useTheme()
   const { user, logout } = useAuth()
+  const canWrite = useCanWrite()
   const isBackendOffline = useBackendStatus()
   const [menuOpen, setMenuOpen] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
@@ -57,6 +58,14 @@ export default function Navbar() {
             <NavLink to="/water" className={linkClass}>
               💧 {t('nav.water')}
             </NavLink>
+            <NavLink to="/places" className={linkClass}>
+              📦 {t('nav.places')}
+            </NavLink>
+            {canWrite && (
+              <NavLink to="/add" className={linkClass}>
+                + {t('nav.add')}
+              </NavLink>
+            )}
           </div>
 
           <div className="ml-auto flex items-center gap-2">

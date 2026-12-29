@@ -13,6 +13,8 @@ import FoodDetailPage from './pages/FoodDetailPage'
 import FoodFormPage from './pages/FoodFormPage'
 import WaterPage from './pages/WaterPage'
 import WaterEditPage from './pages/WaterEditPage'
+import AddPage from './pages/AddPage'
+import PlacesPage from './pages/PlacesPage'
 import NotFoundPage from './pages/NotFoundPage'
 
 function RequireWrite() {
@@ -33,7 +35,9 @@ export default function App() {
                 <Route path="food" element={<FoodListPage />} />
                 <Route path="food/:id" element={<FoodDetailPage />} />
                 <Route path="water" element={<WaterPage />} />
+                <Route path="places" element={<PlacesPage />} />
                 <Route element={<RequireWrite />}>
+                  <Route path="add" element={<AddPage />} />
                   <Route path="food/new" element={<FoodFormPage />} />
                   <Route path="food/:id/edit" element={<FoodFormPage />} />
                   <Route path="water/edit" element={<WaterEditPage />} />
