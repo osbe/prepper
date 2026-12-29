@@ -24,4 +24,26 @@ public class Product extends PanacheEntity {
   public double targetQuantity;
 
   public String notes;
+
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false)
+  public Area area;
+
+  @Enumerated(EnumType.STRING)
+  @Column(nullable = false)
+  public Tracking tracking = Tracking.AMOUNT;
+
+  /** Null until someone has answered. */
+  @Enumerated(EnumType.STRING)
+  public Answer answer;
+
+  /**
+   * Set when the target follows the household. Kept beside {@link #targetQuantity}, which is worked
+   * out from it, so that changing the household back and forth does not wear the target down.
+   */
+  public Double targetPerPersonDay;
+
+  public double targetFor(Household household) {
+    return Math.round(targetPerPersonDay * household.personDays() * 1e4) / 1e4;
+  }
 }

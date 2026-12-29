@@ -1,5 +1,5 @@
 import client from './client'
-import type { Category, Product, ProductPayload, StockEntry, StockEntryPayload } from '../types'
+import type { Answer, Category, Product, ProductPayload, StockEntry, StockEntryPayload } from '../types'
 
 export const getProducts = (category?: Category) =>
   client
@@ -14,6 +14,9 @@ export const createProduct = (payload: ProductPayload) =>
 
 export const updateProduct = (id: number, payload: ProductPayload) =>
   client.put<Product>(`/products/${id}`, payload).then((r) => r.data)
+
+export const answerProduct = (id: number, answer: Answer | null) =>
+  client.put<Product>(`/products/${id}/answer`, { answer }).then((r) => r.data)
 
 export const deleteProduct = (id: number) =>
   client.delete(`/products/${id}`)

@@ -1,6 +1,6 @@
 # UX and data model review
 
-2026-12-29, based on version 0.28.0. Step 1, the repairs, is in 0.29.0. The rest is a proposal; "today" means 0.28.0.
+2026-12-29, based on version 0.28.0. Step 1, the repairs, is in 0.29.0. Step 2, the checklist, is in 0.30.0. The rest is a proposal; "today" means 0.28.0.
 
 ## Conclusion
 
@@ -110,8 +110,8 @@ The stars go away. They reward adding kilos and hide what is missing.
 
 1. **Repairs.** Database migrations, the two faults above, no silent "never expires", item names on the start page.
 2. **Checklist.** Household, areas and needs, with the official list as a starting point.
-3. **Add quickly.** Count and package size, several in a row, earlier items suggested, safe "take one".
-4. **Places, check round and reminder.** Places and boxes that can be moved, and a round by place with the date of the last check.
+3. **Add quickly.** Count and package size, several in a row, earlier items suggested, safe "take one". Places and boxes that can be moved.
+4. **Check round and reminder.** Place by place, with the date of the last check.
 5. **Crisis view and printout.**
 
 Later: camera barcode scanning, energy content of food.

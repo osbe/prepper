@@ -58,6 +58,53 @@ paths:
                 $ref: '#/components/schemas/CurrentUser'
         "401":
           $ref: '#/components/responses/Unauthorized'
+  /household:
+    get:
+      summary: Get the household that the checklist is for
+      operationId: getHousehold
+      tags:
+        - Household
+      responses:
+        "200":
+          description: The household
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Household'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+        "404":
+          description: Not set up yet. The body is empty.
+    put:
+      summary: Set up or change the household
+      description: >
+        Every product whose target follows the household gets a new target. The first time,
+        all existing amounts start to follow it. They are taken to be for the given number
+        of people for 7 days.
+      operationId: saveHousehold
+      tags:
+        - Household
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HouseholdRequest'
+      responses:
+        "200":
+          description: The saved household
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Household'
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
   /products:
     get:
       summary: List all products
@@ -167,6 +214,38 @@ paths:
           description: Deleted
         "404":
           $ref: '#/components/responses/NotFound'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /products/{id}/answer:
+    put:
+      summary: Answer whether the household has this, lacks it or does not need it
+      description: >
+        For products with tracking `CHECK`, and to mark any product as `NOT_NEEDED`. Leave
+        out `answer` to remove the answer.
+      operationId: answerProduct
+      tags:
+        - Products
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AnswerRequest'
+      responses:
+        "200":
+          description: The product with its new answer
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Product'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "400":
+          $ref: '#/components/responses/BadRequest'
         "401":
           $ref: '#/components/responses/Unauthorized'
         "403":
@@ -490,8 +569,79 @@ components:
         - CANS
         - PIECES
         - GRAMS
+    Area:
+      type: string
+      description: The part of the checklist that a product belongs to.
+      enum:
+        - WATER
+        - FOOD
+        - HEAT
+        - LIGHT
+        - INFORMATION
+        - HEALTH
+        - PAPERS
+        - OTHER
+    Tracking:
+      type: string
+      description: >
+        `AMOUNT` is compared with a target quantity. `CHECK` is something one has or lacks,
+        such as a radio.
+      enum:
+        - AMOUNT
+        - CHECK
+    Answer:
+      type: string
+      enum:
+        - HAVE
+        - MISSING
+        - NOT_NEEDED
+    AnswerRequest:
+      type: object
+      properties:
+        answer:
+          $ref: '#/components/schemas/Answer'
+    Household:
+      type: object
+      required:
+        - people
+        - days
+      properties:
+        people:
+          type: integer
+          format: int32
+        days:
+          type: integer
+          format: int32
+    HouseholdRequest:
+      type: object
+      required:
+        - people
+        - days
+      properties:
+        people:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 100
+        days:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 365
+        starterNeeds:
+          type: array
+          maxItems: 100
+          description: >
+            Products to create in the same transaction the first time. Ignored when the
+            household already exists, so the request is safe to repeat.
+          items:
+            $ref: '#/components/schemas/ProductRequest'
     ProductRequest:
       type: object
+      description: >
+        PUT leaves `area`, `tracking` and `followsHousehold` as they are when they are left
+        out, so that clients which do not know them cannot erase them. A new product gets
+        an area from its category, `AMOUNT`, and a target that does not follow the household.
       required:
         - name
         - category
@@ -516,6 +666,14 @@ components:
         notes:
           type: string
           maxLength: 255
+        area:
+          $ref: '#/components/schemas/Area'
+        tracking:
+          $ref: '#/components/schemas/Tracking'
+        followsHousehold:
+          type: boolean
+          description: >
+            Whether the target changes with the household's people and days.
     Product:
       type: object
       properties:
@@ -536,6 +694,16 @@ components:
           format: double
         notes:
           type: string
+        area:
+          $ref: '#/components/schemas/Area'
+        tracking:
+          $ref: '#/components/schemas/Tracking'
+        followsHousehold:
+          type: boolean
+          description: >
+            Whether the target changes with the household's people and days.
+        answer:
+          $ref: '#/components/schemas/Answer'
     StockEntryRequest:
       type: object
       description: >

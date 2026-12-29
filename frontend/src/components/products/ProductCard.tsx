@@ -24,12 +24,12 @@ export default function ProductCard({ product }: Props) {
           <h3 className="font-semibold text-gray-900 dark:text-white">{name}</h3>
           <span className="text-xs text-gray-500 dark:text-gray-400">{t(`categories.${category}`)}</span>
         </div>
-        <span
+        {product.answer !== 'NOT_NEEDED' && <span
           className={`text-xs font-medium px-2 py-0.5 rounded-full ${atTarget ? 'bg-green-100 dark:bg-green-900 text-green-700 dark:text-green-300' : 'bg-red-100 dark:bg-red-900 text-red-700 dark:text-red-300'
             }`}
         >
           {atTarget ? t('products.ok_badge') : t('products.low_badge')}
-        </span>
+        </span>}
       </div>
       <ProgressBar current={currentStock} target={targetQuantity} />
       <p className="mt-2 text-sm text-gray-500 dark:text-gray-400">

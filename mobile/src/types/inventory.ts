@@ -15,6 +15,20 @@ export type Unit =
   | 'PIECES' 
   | 'GRAMS';
 
+export type Area =
+  | 'WATER'
+  | 'FOOD'
+  | 'HEAT'
+  | 'LIGHT'
+  | 'INFORMATION'
+  | 'HEALTH'
+  | 'PAPERS'
+  | 'OTHER';
+
+export type Tracking = 'AMOUNT' | 'CHECK';
+
+export type Answer = 'HAVE' | 'MISSING' | 'NOT_NEEDED';
+
 export type ExpiryStatus = 'APPROACHING' | 'EXPIRED';
 
 export interface CurrentUser {
@@ -39,6 +53,11 @@ export interface Product {
   targetQuantity: number;
   currentStock?: number;
   notes?: string;
+  // Read only here: the checklist is in the web app, and a PUT without these keeps them
+  area?: Area;
+  tracking?: Tracking;
+  answer?: Answer | null;
+  followsHousehold?: boolean;
   isTemp?: boolean;
 }
 

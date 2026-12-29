@@ -7,18 +7,21 @@ React web app for a household emergency supply: track food and water, see what i
 ### Login
 Log in as `admin` (can change things) or `user` (read-only, with the editing controls hidden). The server keeps you logged in with a cookie for 30 days from last use. The password is not stored.
 
-### Dashboard
-- A **preparedness rating**
-- **Expired** — batches past their expiry date
-- **Expiring soon** — batches that expire within 30 days
-- **Low stock** — products with less than 25% of their target quantity
+### Checklist (start page)
+Shows whether the household would manage the days it has chosen: water, food, heat, light, information, health, cash and papers.
 
-The server decides the last three; see [API_CLIENT.md](../backend/API_CLIENT.md).
+- The first time, it asks how many people and days, and creates a list from the official Swedish advice. Water and food that are already there are kept.
+- A need is either an **amount** with a target, or something you **have or lack**. Mark what does not concern you as "not for us". You can add your own, and edit or remove any of them.
+- Targets can follow the number of people and days.
+- **Do this next** points out what matters most.
+- Items past their best-before date, or within 30 days of it, are listed below.
+
+Answers can be given offline. Changing the household needs the server.
 
 ### Food inventory
 Products in four categories: preserved food, dry goods, freeze-dried and staples. Each has a unit and a **target quantity**.
 
-The API also has medicine, fuel and other. The web app cannot add or list those yet.
+Everything else on the checklist opens from there.
 
 ### Stock batches
 Every product holds individual stock entries — one per purchase batch. Each entry tracks:

@@ -2,6 +2,8 @@ import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { Category, Product, ProductPayload, Unit } from '../../types'
 import { FOOD_CATEGORIES, UNITS } from '../../types'
+import { useHousehold } from '../../hooks/useHousehold'
+import { FollowsHousehold } from '../checklist/NeedForm'
 
 interface Props {
   initial?: Product
@@ -18,6 +20,10 @@ export default function FoodForm({ initial, onSubmit, isLoading, error }: Props)
   const [targetQuantity, setTargetQuantity] = useState(
     initial?.targetQuantity?.toString() ?? '',
   )
+  const { data: household } = useHousehold()
+  const [follows, setFollows] = useState(initial ? !!initial.followsHousehold : true)
+  const isFood = FOOD_CATEGORIES.includes(category)
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault()
     onSubmit({
@@ -26,6 +32,7 @@ export default function FoodForm({ initial, onSubmit, isLoading, error }: Props)
       unit,
       targetQuantity: parseFloat(targetQuantity),
       notes: null,
+      ...(household && { followsHousehold: follows }),
     })
   }
 
@@ -51,6 +58,7 @@ export default function FoodForm({ initial, onSubmit, isLoading, error }: Props)
         />
       </div>
 
+      {isFood && (
       <div>
         <label className="block text-sm text-gray-500 dark:text-gray-400 mb-1">{t('product_form.category_label')}</label>
         <select
@@ -65,6 +73,7 @@ export default function FoodForm({ initial, onSubmit, isLoading, error }: Props)
           ))}
         </select>
       </div>
+      )}
 
       <div>
         <label className="block text-sm text-gray-500 dark:text-gray-400 mb-1">{t('product_form.unit_label')}</label>
@@ -94,6 +103,8 @@ export default function FoodForm({ initial, onSubmit, isLoading, error }: Props)
           required
         />
       </div>
+
+      {household && <FollowsHousehold checked={follows} onChange={setFollows} />}
 
       <button
         type="submit"

@@ -14,6 +14,17 @@ public enum Category {
 
   private static final int APPROACHING_THRESHOLD_DAYS = 30;
 
+  /** Where on the checklist a product goes when the client does not say. */
+  public Area defaultArea() {
+    return switch (this) {
+      case WATER -> Area.WATER;
+      case PRESERVED_FOOD, DRY_GOODS, FREEZE_DRIED, STAPLES -> Area.FOOD;
+      case FUEL -> Area.HEAT;
+      case MEDICINE -> Area.HEALTH;
+      case OTHER -> Area.OTHER;
+    };
+  }
+
   /**
    * Returns {@code "EXPIRED"}, {@code "APPROACHING"}, or {@code null} based on the expiry date. The
    * frontend uses this key together with the category for i18n lookups.

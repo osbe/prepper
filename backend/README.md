@@ -43,10 +43,13 @@ The full contract is in [`rest/src/main/resources/openapi.yaml`](rest/src/main/r
 | `POST` | `/login` | Start a session, for the web app. Handled by Quarkus, so not in the spec's paths |
 | `POST` | `/logout` | End the session |
 | `GET` | `/me` | The authenticated user, their roles, and whether they may write |
+| `GET` | `/household` | The household (people and days), or `404` before it is set up |
+| `PUT` | `/household` | Set up or change the household. Recalculates the targets that follow it |
 | `GET` | `/products` | List products (optional `?category=`), each with its `currentStock` |
 | `POST` | `/products` | Create a product |
 | `GET` | `/products/{id}` | Get one product with current stock |
 | `PUT` | `/products/{id}` | Update a product |
+| `PUT` | `/products/{id}/answer` | Have it, missing it, or not needed |
 | `DELETE` | `/products/{id}` | Delete a product **and all its stock entries** |
 | `GET` | `/products/{id}/stock` | Stock entries for a product, oldest expiry first |
 | `POST` | `/products/{id}/stock` | Add a stock entry |
@@ -81,10 +84,11 @@ curl -u admin:admin http://localhost:8080/me
 
 These are computed by the backend and are not configurable:
 
-- **Low stock** (`GET /stock/low`) means current stock is **below 25% of the product's target quantity**. Results are sorted by fill ratio, emptiest first. A product with a target quantity of `0` is never low — nothing is below zero — so it never appears here even with no stock at all.
+- **Low stock** (`GET /stock/low`) means current stock is **below 25% of the product's target quantity**. Results are sorted by fill ratio, emptiest first. A product with a target quantity of `0` is never low — nothing is below zero — so it never appears here even with no stock at all. Neither does a product marked as not needed, or one that is not counted by amount.
 - **`expiryStatus`** on a stock entry is `EXPIRED` once the expiry date has passed, `APPROACHING` when it falls within the next **30 days**, and `null` otherwise. It is intended to be combined with the product category as an i18n key by the frontend, e.g. `action.WATER.APPROACHING`.
 - `expiryDate` is **required** when creating or replacing a stock entry, so entries made through the API always have one. The database requires it too.
 - `/stock/expired` and `/stock/expiring` never overlap: an entry expiring **today** counts as expiring, not expired. Both are ordered oldest expiry first.
+- **Targets can follow the household.** They are kept as an amount per person and day, and recalculated when the household changes. At the first setup every existing amount starts to follow, taken to be for 7 days.
 - Deleting a product cascades to every stock entry belonging to it.
 
 ### Validation
@@ -99,14 +103,14 @@ Field constraints are declared in the OpenAPI spec and enforced by Bean Validati
 Three Maven modules, layered strictly:
 
 ```
-core/   domain entities (Product, StockEntry, User) + services — no HTTP
+core/   domain entities (Product, StockEntry, Household, User) + services — no HTTP
 rest/   JAX-RS resources, auth, OpenAPI spec — no business logic
 app/    aggregator: runnable app, configuration, Helm chart, Dockerfiles
 ```
 
-**The OpenAPI spec drives the HTTP layer.** `openapi-generator-maven-plugin` generates the JAX-RS interfaces (`se.oskr.api`) and DTOs (`se.oskr.model`) into `rest/target/generated-sources/` at build time; `ProductResource`, `StockResource`, `MeResource` and `LogoutResource` implement those interfaces. Generated sources are never edited by hand.
+**The OpenAPI spec drives the HTTP layer.** `openapi-generator-maven-plugin` generates the JAX-RS interfaces (`se.oskr.api`) and DTOs (`se.oskr.model`) into `rest/target/generated-sources/` at build time; `ProductResource`, `StockResource`, `HouseholdResource`, `MeResource` and `LogoutResource` implement those interfaces. Generated sources are never edited by hand.
 
-To add an endpoint: edit `openapi.yaml`, rebuild so the interface regenerates, implement the new method in the matching resource, and put the logic in a service in `core/`. The `jaxrs-spec` generator groups operations by the **first path segment**, not by tag — `/products/...` → `ProductsApi`, `/stock/...` → `StockApi`, `/me` → `MeApi`. Tags still matter for client generators and documentation, which do group by tag.
+To add an endpoint: edit `openapi.yaml`, rebuild so the interface regenerates, implement the new method in the matching resource, and put the logic in a service in `core/`. The `jaxrs-spec` generator groups operations by the **first path segment**, not by tag — `/products/...` → `ProductsApi`, `/stock/...` → `StockApi`, `/household` → `HouseholdApi`, `/me` → `MeApi`. Tags still matter for client generators and documentation, which do group by tag.
 
 Authentication uses a custom `UserIdentityProvider` rather than `quarkus-security-jpa`, because that extension only scans entities in the application's own module and would not see `User` in `core/`. `SessionIdentityProvider` does the same lookup for the session cookie.
 

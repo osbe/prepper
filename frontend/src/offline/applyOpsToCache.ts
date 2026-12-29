@@ -1,4 +1,4 @@
-import type { Product, ProductPayload, StockEntry, StockEntryPayload } from '../types'
+import type { Answer, Product, ProductPayload, StockEntry, StockEntryPayload } from '../types'
 import { syncingOpIds } from './db'
 import type { PendingOp } from './db'
 
@@ -70,26 +70,13 @@ export function applyProductOpsToCache(products: Product[], ops: PendingOp[]): P
     if (op.id !== undefined && syncingOpIds.has(op.id)) continue
 
     if (op.type === 'CREATE_PRODUCT' && op.tempId !== null) {
-      const p = op.payload as ProductPayload
-      result = [
-        ...result,
-        {
-          id: op.tempId,
-          name: p.name,
-          category: p.category,
-          unit: p.unit,
-          targetQuantity: p.targetQuantity,
-          currentStock: 0,
-          notes: p.notes ?? null,
-        },
-      ]
+      result = [...result, productFromPayload(op.tempId, op.payload as ProductPayload)]
     } else if (op.type === 'UPDATE_PRODUCT') {
-      const p = op.payload as ProductPayload
-      result = result.map((product) =>
-        product.id === op.productId
-          ? { ...product, name: p.name, category: p.category, unit: p.unit, targetQuantity: p.targetQuantity, notes: p.notes ?? null }
-          : product,
-      )
+      const changes = productChanges(op.payload as ProductPayload)
+      result = result.map((product) => (product.id === op.productId ? { ...product, ...changes } : product))
+    } else if (op.type === 'ANSWER_PRODUCT') {
+      const { answer } = op.payload as { answer: Answer | null }
+      result = result.map((product) => (product.id === op.productId ? { ...product, answer } : product))
     } else if (op.type === 'DELETE_PRODUCT') {
       result = result.filter((product) => product.id !== op.productId)
     }
@@ -97,3 +84,24 @@ export function applyProductOpsToCache(products: Product[], ops: PendingOp[]): P
 
   return result
 }
+
+/** What an update changes. Fields that the payload does not mention are left out. */
+export function productChanges(p: ProductPayload) {
+  return {
+    name: p.name,
+    category: p.category,
+    unit: p.unit,
+    targetQuantity: p.targetQuantity,
+    notes: p.notes ?? null,
+    ...(p.area !== undefined && { area: p.area }),
+    ...(p.tracking !== undefined && { tracking: p.tracking }),
+    ...(p.followsHousehold !== undefined && { followsHousehold: p.followsHousehold }),
+  }
+}
+
+export const productFromPayload = (id: number, payload: ProductPayload): Product => ({
+  id,
+  currentStock: 0,
+  answer: null,
+  ...productChanges(payload),
+})

@@ -151,4 +151,21 @@ describe('SyncProvider keeps queued edits the server has not accepted', () => {
     expect(await db.pendingOps.count()).toBe(0)
     expect(screen.getByText('rejected 1')).toBeInTheDocument()
   })
+
+  it('sends an answer for a need that was added offline to its real ID', async () => {
+    server.mockImplementation((c) => ({ status: 200, data: c.method === 'post' ? { id: 77 } : {} }))
+    const common = { productId: -5, entryId: null }
+    await db.pendingOps.add({
+      ...common, type: 'CREATE_PRODUCT', tempId: -5, createdAt: 1,
+      payload: { name: 'Glasses', category: 'OTHER', unit: 'PIECES', targetQuantity: 0, tracking: 'CHECK' },
+    })
+    await db.pendingOps.add({ ...common, type: 'ANSWER_PRODUCT', tempId: null, createdAt: 2, payload: { answer: 'HAVE' } })
+    setup()
+
+    await settle(2)
+
+    const [config] = server.mock.calls[1]
+    expect(`${config.method} ${config.url} ${config.data}`).toBe('put /products/77/answer {"answer":"HAVE"}')
+    expect(await db.pendingOps.count()).toBe(0)
+  })
 })

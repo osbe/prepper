@@ -133,6 +133,10 @@ What you want to stock, and how much of it.
 | `targetQuantity` | double | ≥ 0. How much you want on hand |
 | `currentStock` | double | **read-only, server-computed** — the sum of all its stock entries |
 | `notes` | string | ≤ 255 chars |
+| `area` | enum | Part of the checklist. From the category if left out on create |
+| `tracking` | enum | `AMOUNT` (default) or `CHECK`: something one has or lacks. A `CHECK` has target `0` |
+| `answer` | enum\|absent | Set through `/products/{id}/answer`. `NOT_NEEDED` works for any product |
+| `followsHousehold` | boolean | Whether the target changes with the household. `false` until there is one |
 
 `currentStock` is derived, never sent. It appears on `Product` responses but not on
 `ProductRequest`.
@@ -153,7 +157,18 @@ A specific batch you actually own, belonging to one product.
 | `notes` | string | ≤ 255 chars |
 | `expiryStatus` | enum\|null | **read-only, server-computed** — `EXPIRED`, `APPROACHING`, or absent |
 
-One product has many stock entries. That is the whole schema — there is no nesting beyond it.
+One product has many stock entries. There is no nesting beyond it.
+
+### Household
+
+`people` and `days`. There is one, and `GET /household` answers `404` until someone has set it up.
+
+`PUT /household` recalculates every target with `followsHousehold`. The first time, it also:
+
+- makes every existing amount follow the household. Targets are taken to be for the given number of
+  people for 7 days, so they are unchanged when `days` is 7
+- creates the products in `starterNeeds`, in the same transaction. Later they are ignored, so the
+  request is safe to repeat. The server has no list of its own, because it holds no translations
 
 ### Enums
 
@@ -162,6 +177,9 @@ Fixed server-side; a value outside these lists is rejected with a `400`.
 - `Category`: `WATER`, `PRESERVED_FOOD`, `DRY_GOODS`, `FREEZE_DRIED`, `MEDICINE`, `FUEL`,
   `STAPLES`, `OTHER`
 - `Unit`: `LITERS`, `KG`, `CANS`, `PIECES`, `GRAMS`
+- `Area`: `WATER`, `FOOD`, `HEAT`, `LIGHT`, `INFORMATION`, `HEALTH`, `PAPERS`, `OTHER`
+- `Tracking`: `AMOUNT`, `CHECK`
+- `Answer`: `HAVE`, `MISSING`, `NOT_NEEDED`
 - `ExpiryStatus`: `APPROACHING`, `EXPIRED`
 
 Render enum values through your own localization layer — they are stable identifiers, not
@@ -172,10 +190,13 @@ display strings. The backend never returns human-readable labels.
 | Method | Path | Role | Notes |
 |---|---|---|---|
 | `GET` | `/me` | user | Current user and roles |
-| `GET` | `/products` | user | Optional `?category=`. Returns everything, unpaginated |
+| `GET` | `/household` | user | `404` until it is set up |
+| `PUT` | `/household` | admin | Sets up or changes it. Recalculates targets |
+| `GET` | `/products` | user | Optional `?category=`. Returns everything, unpaginated, oldest first |
 | `POST` | `/products` | admin | Returns `200` with the created product, not `201` |
 | `GET` | `/products/{id}` | user | |
 | `PUT` | `/products/{id}` | admin | Replaces all fields |
+| `PUT` | `/products/{id}/answer` | admin | `{"answer": "HAVE"}`. Leave `answer` out to remove it |
 | `DELETE` | `/products/{id}` | admin | `204`. **Cascades to every stock entry** |
 | `GET` | `/products/{id}/stock` | user | Oldest expiry first |
 | `POST` | `/products/{id}/stock` | admin | Returns `200` |
@@ -209,6 +230,9 @@ to a stock entry that had a `location`, `subType`, `purchasedDate`, and `notes` 
 all four. This is the most common way to corrupt data through this API.
 
 Always read the current entity, apply your change to the full object, and send everything back.
+The exceptions are `area`, `tracking` and `followsHousehold` on a product: left out, they stay as
+they are, so that clients which do not know them cannot erase them. `answer` is not part of the PUT.
+
 For the common case of "I used some of this", use `PATCH` instead:
 
 ```json
@@ -244,7 +268,8 @@ client** — a second implementation will disagree with the server at the bounda
 
 - **Low stock** (`GET /stock/low`) means `currentStock < targetQuantity / 4`, i.e. strictly below
   25% of target. Results are sorted by fill ratio, emptiest first. A product with
-  `targetQuantity` of `0` is never low and never appears here, even with no stock at all.
+  `targetQuantity` of `0` is never low and never appears here, even with no stock at all. The same goes for `CHECK` products
+  and those answered `NOT_NEEDED`.
 - **`expiryStatus`** is `EXPIRED` once `expiryDate` is strictly before today, `APPROACHING` when
   it falls within the next 30 days inclusive, and absent otherwise. The 30-day threshold is a
   constant in `Category.java`, the same for every category.
@@ -284,6 +309,9 @@ spec and the server agree by construction. Mirror them in your forms to fail fas
 | `ProductRequest.unit` | required, valid enum |
 | `ProductRequest.targetQuantity` | required, ≥ 0 |
 | `ProductRequest.notes` | ≤ 255 chars |
+| `HouseholdRequest.people` | required, 1–100 |
+| `HouseholdRequest.days` | required, 1–365 |
+| `HouseholdRequest.starterNeeds` | ≤ 100 products |
 | `StockEntryRequest.quantity` | required, ≥ 0 |
 | `StockEntryRequest.expiryDate` | required, `YYYY-MM-DD` |
 | `StockEntryRequest.subType` / `location` / `notes` | ≤ 255 chars |
@@ -417,7 +445,7 @@ openapi-generator generate -i rest/src/main/resources/openapi.yaml -g swift5 -o 
 openapi-generator generate -i rest/src/main/resources/openapi.yaml -g typescript-fetch -o ./api
 ```
 
-Client generators group operations by **tag**, so you get `ProductsApi`, `StockApi` and `AuthApi`
+Client generators group operations by **tag**, so you get `ProductsApi`, `StockApi`, `HouseholdApi` and `AuthApi`
 classes. (The server-side `jaxrs-spec` generator used by this repo groups by path segment
 instead, which is why the generated server interface for `/me` is `MeApi` — see
 [CLAUDE.md](CLAUDE.md).)

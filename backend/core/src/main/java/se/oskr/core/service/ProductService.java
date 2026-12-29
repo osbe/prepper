@@ -1,14 +1,17 @@
 package se.oskr.core.service;
 
+import io.quarkus.panache.common.Sort;
 import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.transaction.Transactional;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import se.oskr.core.domain.Answer;
 import se.oskr.core.domain.Category;
+import se.oskr.core.domain.Household;
 import se.oskr.core.domain.Product;
 import se.oskr.core.domain.StockEntry;
-import se.oskr.core.domain.Unit;
+import se.oskr.core.domain.Tracking;
 
 @ApplicationScoped
 public class ProductService {
@@ -16,20 +19,16 @@ public class ProductService {
   @Transactional
   public List<Product> list(Category category) {
     if (category != null) {
-      return Product.list("category", category);
+      return Product.list("category", Sort.by("id"), category);
     }
-    return Product.listAll();
+    return Product.listAll(Sort.by("id"));
   }
 
   @Transactional
-  public Product create(
-      String name, Category category, Unit unit, double targetQuantity, String notes) {
+  public Product create(ProductData data) {
     Product product = new Product();
-    product.name = name;
-    product.category = category;
-    product.unit = unit;
-    product.targetQuantity = targetQuantity;
-    product.notes = notes;
+    product.area = data.category().defaultArea();
+    apply(product, data);
     product.persist();
     return product;
   }
@@ -40,18 +39,38 @@ public class ProductService {
   }
 
   @Transactional
-  public Optional<Product> update(
-      long id, String name, Category category, Unit unit, double targetQuantity, String notes) {
-    return Product.<Product>findByIdOptional(id)
-        .map(
-            product -> {
-              product.name = name;
-              product.category = category;
-              product.unit = unit;
-              product.targetQuantity = targetQuantity;
-              product.notes = notes;
-              return product;
-            });
+  public Optional<Product> update(long id, ProductData data) {
+    Optional<Product> found = Product.findByIdOptional(id);
+    found.ifPresent(product -> apply(product, data));
+    return found;
+  }
+
+  @Transactional
+  public Optional<Product> answer(long id, Answer answer) {
+    Optional<Product> found = Product.findByIdOptional(id);
+    found.ifPresent(product -> product.answer = answer);
+    return found;
+  }
+
+  private static void apply(Product product, ProductData data) {
+    boolean follows =
+        data.followsHousehold() != null
+            ? data.followsHousehold()
+            : product.targetPerPersonDay != null;
+    product.name = data.name();
+    product.category = data.category();
+    product.unit = data.unit();
+    product.targetQuantity = data.targetQuantity();
+    product.notes = data.notes();
+    if (data.area() != null) product.area = data.area();
+    if (data.tracking() != null) product.tracking = data.tracking();
+
+    // Without a household there is nothing to follow yet. Its setup makes every target follow it.
+    Household household = Household.findById(Household.ID);
+    product.targetPerPersonDay =
+        follows && household != null && product.tracking == Tracking.AMOUNT
+            ? product.targetQuantity / household.personDays()
+            : null;
   }
 
   @Transactional
@@ -74,6 +93,7 @@ public class ProductService {
   @Transactional
   public List<Product> listLowStock() {
     return Product.<Product>listAll().stream()
+        .filter(p -> p.tracking == Tracking.AMOUNT && p.answer != Answer.NOT_NEEDED)
         .filter(p -> currentStock(p.id) < p.targetQuantity / 4.0)
         .sorted(Comparator.comparingDouble(p -> currentStock(p.id) / p.targetQuantity))
         .toList();

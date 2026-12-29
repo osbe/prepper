@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
-import { applyOpsToCache } from './applyOpsToCache'
-import type { StockEntry } from '../types'
+import { applyOpsToCache, applyProductOpsToCache } from './applyOpsToCache'
+import type { Product, StockEntry } from '../types'
 import type { PendingOp } from './db'
 
 const entry = (id: number, quantity = 5): StockEntry => ({
@@ -80,5 +80,24 @@ describe('applyOpsToCache', () => {
   it('returns empty array when all entries are deleted', () => {
     const result = applyOpsToCache([entry(1)], [op({ type: 'DELETE', entryId: 1 })])
     expect(result).toHaveLength(0)
+  })
+})
+
+describe('applyProductOpsToCache', () => {
+  const radio: Product = {
+    id: 1, name: 'Radio', category: 'OTHER', unit: 'PIECES', targetQuantity: 0, currentStock: 0, notes: null,
+    area: 'INFORMATION', tracking: 'CHECK', answer: null, followsHousehold: false,
+  }
+
+  it('ANSWER_PRODUCT sets the answer, and the last one wins', () => {
+    const answers = (['HAVE', 'MISSING'] as const).map((answer) => op({ type: 'ANSWER_PRODUCT', payload: { answer } }))
+    expect(applyProductOpsToCache([radio], answers)).toEqual([{ ...radio, answer: 'MISSING' }])
+  })
+
+  it('UPDATE_PRODUCT queued by an older version keeps area and type', () => {
+    const payload = { name: 'Radio 2', category: 'OTHER', unit: 'PIECES', targetQuantity: 0 }
+    expect(applyProductOpsToCache([radio], [op({ type: 'UPDATE_PRODUCT', payload })])).toEqual([
+      { ...radio, name: 'Radio 2' },
+    ])
   })
 })

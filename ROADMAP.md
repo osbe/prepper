@@ -1,8 +1,8 @@
 # Roadmap
 
-What to build next, in order. Written 2026-12-28, at version 0.28.0. Remove items when they are released.
+What to build next, in order. Updated 2026-12-29. Remove items when they are released. The reasons are in the [UX review](docs/ux-review.md).
 
-**Goal:** one household can trust the app to say what it has, what is about to expire, and what to buy.
+**Goal:** one household can trust the app to say whether it would manage a week, what is missing, and what to eat first.
 
 ## Which app leads
 
@@ -12,23 +12,19 @@ The **mobile app** (`mobile/`) is on hold: security updates only. It has no test
 
 ## Now
 
-1. **Database backup.** A daily dump, stored away from the cluster's own storage.
-   *Done when* a dump has been restored in a test.
-2. **Medicine, fuel and other supplies.** The API has these categories, but the web app cannot add or list them.
-   *Done when* all eight categories can be added, listed and edited, and the food page has a name that fits.
-3. **A fairer preparedness rating.** It adds up kilos, cans and grams as if they were the same.
-   *Done when* each product counts by how full it is against its own target.
+1. **Add quickly.** Count and package size, many items in a row, earlier items suggested, and "take one" that is safe when several people are offline. Places and boxes as their own records, so that a whole box can be moved.
+   *Done when* ten items can be added at the shelf without leaving the page.
 
 ## Next
 
-4. **Shopping list.** Everything below target and how much is missing. *From mobile.*
-5. **Search, and filter by storage place.** *From mobile.*
-6. **Expiry reminders.** A message when something is about to expire, without opening the app. To decide: email, phone notification or something else.
+2. **Supplies.** One list of everything, by date, place or need, with search. Replaces the food and water pages.
+3. **Check round and reminder.** Place by place, one tap per item, and a message when it is time again. To decide: email, phone notification or something else.
+4. **Crisis view and printout.** What there is, where, and how long it lasts. Read-only and offline.
 
 ## Later
 
-7. **Days of supply.** How long food and water last for the household. Needs the number of people, and energy content for food. Water alone is a good first step.
-8. **Barcode scanning.** With the camera, to find a product already in the app. Looking up unknown products needs an outside service. *From mobile, where it is only simulated.*
+5. **Barcode scanning.** With the camera, to find an item already in the app. Looking up unknown items needs an outside service. *From mobile, where it is only simulated.*
+6. **Energy content of food**, for a better answer to how long it lasts.
 
 ## Not planned
 

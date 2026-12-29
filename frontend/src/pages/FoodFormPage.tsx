@@ -3,6 +3,7 @@ import { useNavigate, useParams, Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import { useProduct, useCreateProduct, useUpdateProduct } from '../hooks/useProducts'
 import FoodForm from '../components/products/FoodForm'
+import { areaOf } from '../components/checklist/checklist'
 import type { ProductPayload } from '../types'
 
 interface Props {
@@ -39,6 +40,7 @@ export default function FoodFormPage({ forceId }: Props) {
 
   if (isEdit && isLoading) return <p className="text-gray-500 dark:text-gray-400 text-sm">{t('common.loading')}</p>
 
+  const isFood = !existing || areaOf(existing) === 'FOOD'
   const isMutating = createProduct.isPending || updateProduct.isPending
 
   const backLink = isEdit
@@ -53,13 +55,13 @@ export default function FoodFormPage({ forceId }: Props) {
             to={backLink}
             className="text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white text-sm transition-colors"
           >
-            {isEdit ? t('product_form.back_to_product') : t('product_form.back_to_products')}
+            {isEdit ? t(isFood ? 'product_form.back_to_product' : 'common.back') : t('product_form.back_to_products')}
           </Link>
         </div>
       )}
 
       <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white mb-6">
-        {isEdit ? t('product_form.edit_title') : t('product_form.add_title')}
+        {isEdit ? t(isFood ? 'product_form.edit_title' : 'checklist.edit_need') : t('product_form.add_title')}
       </h1>
 
       <div className="bg-white dark:bg-gray-800 border border-gray-200 dark:border-gray-700 rounded-xl p-4 sm:p-6">

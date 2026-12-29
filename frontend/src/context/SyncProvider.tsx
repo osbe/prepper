@@ -9,8 +9,8 @@ import { useBackendStatus } from './useBackendStatus'
 import { useOnlineStatus } from '../hooks/useOnlineStatus'
 import { db, syncingOpIds } from '../offline/db'
 import type { PendingOp } from '../offline/db'
-import type { Product, StockEntry, StockEntryPayload, ProductPayload } from '../types'
-import { addStockEntry, createProduct, getProduct, updateProduct, deleteProduct } from '../api/products'
+import type { Answer, Product, StockEntry, StockEntryPayload, ProductPayload } from '../types'
+import { addStockEntry, answerProduct, createProduct, getProduct, updateProduct, deleteProduct } from '../api/products'
 import { patchStockEntry, putStockEntry, deleteStockEntry } from '../api/stock'
 
 export function SyncProvider({ children }: { children: React.ReactNode }) {
@@ -225,6 +225,8 @@ async function processSingleOp(
         }
       }
       await updateProduct(resolvedProductId, op.payload as ProductPayload)
+    } else if (op.type === 'ANSWER_PRODUCT') {
+      await answerProduct(resolvedProductId, (op.payload as { answer: Answer | null }).answer)
     } else if (op.type === 'DELETE_PRODUCT') {
       await deleteProduct(resolvedProductId)
     } else if (op.type === 'ADD') {

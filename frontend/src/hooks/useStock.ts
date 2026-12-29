@@ -4,11 +4,10 @@ import {
   deleteStockEntry,
   getExpiredStock,
   getExpiringStock,
-  getLowStock,
   patchStockEntry,
   putStockEntry,
 } from '../api/stock'
-import type { Product, StockEntry, StockEntryPayload } from '../types'
+import type { StockEntry, StockEntryPayload } from '../types'
 import { useBackendStatus } from '../context/useBackendStatus'
 import { isBackendUnreachable } from '../api/client'
 import { db } from '../offline/db'
@@ -39,21 +38,6 @@ export const useExpiringStock = (days = 30) => {
       } catch (e) {
         if (!isBackendUnreachable(e)) throw e
         return qc.getQueryData<StockEntry[]>(['stock', 'expiring', days]) ?? []
-      }
-    },
-  })
-}
-
-export const useLowStock = () => {
-  const qc = useQueryClient()
-  return useQuery({
-    queryKey: ['stock', 'low'],
-    queryFn: async () => {
-      try {
-        return await getLowStock()
-      } catch (e) {
-        if (!isBackendUnreachable(e)) throw e
-        return qc.getQueryData<Product[]>(['stock', 'low']) ?? []
       }
     },
   })

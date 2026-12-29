@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { useProducts, useCreateProduct } from '../../hooks/useProducts'
+import { useHousehold } from '../../hooks/useHousehold'
 import { useBackendStatus } from '../../context/useBackendStatus'
 
 export default function WaterWidget() {
@@ -8,6 +9,7 @@ export default function WaterWidget() {
     const { data: products = [], isLoading } = useProducts()
     const createProduct = useCreateProduct()
     const isOffline = useBackendStatus()
+    const { data: household } = useHousehold()
 
     const [isSettingUp, setIsSettingUp] = useState(false)
     const [persons, setPersons] = useState('4')
@@ -22,7 +24,7 @@ export default function WaterWidget() {
     }
 
     const waterProduct = products.find(p => p.category === 'WATER')
-    const computedLiters = (parseInt(persons) || 0) * 5 * 7
+    const computedLiters = household ? household.people * household.days * 5 : (parseInt(persons) || 0) * 5 * 7
 
     const handleSetup = async () => {
         setIsSettingUp(true)
@@ -32,6 +34,7 @@ export default function WaterWidget() {
                 category: 'WATER',
                 unit: 'LITERS',
                 targetQuantity: computedLiters,
+                ...(household && { followsHousehold: true }),
             })
         } finally {
             setIsSettingUp(false)
@@ -45,7 +48,7 @@ export default function WaterWidget() {
                 <p className="text-gray-500 dark:text-gray-400 text-sm mb-4">{t('water_widget.setup_prompt')}</p>
 
                 <div className="flex flex-col sm:flex-row sm:items-end gap-3 max-w-sm">
-                    <div className="flex-1">
+                    {!household && <div className="flex-1">
                         <label className="block text-sm text-gray-500 dark:text-gray-400 mb-1">{t('product_form.persons_label')}</label>
                         <input
                             type="number"
@@ -58,7 +61,7 @@ export default function WaterWidget() {
                         {computedLiters > 0 && (
                             <p className="text-gray-400 dark:text-gray-500 text-xs mt-1">= {computedLiters} {t('units.LITERS')}</p>
                         )}
-                    </div>
+                    </div>}
                     <button
                         onClick={handleSetup}
                         disabled={isSettingUp || computedLiters === 0 || isOffline}

@@ -8,6 +8,7 @@ import { useUndoStockDelete } from '../hooks/useUndoStockDelete'
 import { usePendingOps } from '../hooks/usePendingOps'
 import { useSync } from '../context/useSync'
 import { useCanWrite } from '../context/useAuth'
+import { areaOf } from '../components/checklist/checklist'
 import StockEntryRow from '../components/stock/StockEntryRow'
 import { formatNumber } from '../components/stock/unitStep'
 import { groupStockEntries } from '../components/stock/groupStockEntries'
@@ -86,11 +87,14 @@ export default function FoodDetailPage({ forceId }: Props) {
     )
   }
 
+  const isFood = areaOf(product) === 'FOOD'
+  const listPath = isFood ? '/food' : '/'
+
   const handleDeleteProduct = async () => {
     setMutationError(null)
     try {
       await deleteProduct.mutateAsync(productId)
-      navigate('/food')
+      navigate(listPath)
     } catch (e: unknown) {
       setShowDeleteProduct(false)
       setMutationError(e instanceof Error ? e.message : t('errors.something_went_wrong'))
@@ -134,8 +138,8 @@ export default function FoodDetailPage({ forceId }: Props) {
   return (
     <div>
       <div className="mb-6">
-        <Link to="/food" className="text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white text-sm transition-colors">
-          {t('products.back')}
+        <Link to={listPath} className="text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white text-sm transition-colors">
+          {isFood ? t('products.back') : t('checklist.back')}
         </Link>
       </div>
 
@@ -145,7 +149,7 @@ export default function FoodDetailPage({ forceId }: Props) {
           <div>
             <h1 className="text-xl sm:text-2xl font-bold text-gray-900 dark:text-white">{product.name}</h1>
             <p className="text-gray-500 dark:text-gray-400 text-sm mt-1">
-              {t(`categories.${product.category}`)} · {t('products.target', { qty: formatNumber(product.targetQuantity), unit })}
+              {isFood ? t(`categories.${product.category}`) : t(`areas.${areaOf(product)}`)} · {t('products.target', { qty: formatNumber(product.targetQuantity), unit })}
             </p>
             {product.notes && (
               <p className="text-gray-600 dark:text-gray-300 text-sm mt-2">{product.notes}</p>

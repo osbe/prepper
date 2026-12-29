@@ -20,10 +20,14 @@ Pages fetch data via **TanStack Query hooks** (`src/hooks/`) → hooks call **AP
 
 API functions:
 - `src/api/auth.ts` — `/login`, `/logout`, `/me`
-- `src/api/products.ts` — CRUD for products + stock entries scoped to a product (`/products/:id/stock`)
-- `src/api/stock.ts` — cross-product stock queries (`/stock/expired`, `/stock/expiring`, `/stock/low`) and stock entry mutations
+- `src/api/products.ts` — CRUD and checklist answers for products + stock entries scoped to a product (`/products/:id/stock`)
+- `src/api/stock.ts` — cross-product stock queries (`/stock/expired`, `/stock/expiring`) and stock entry mutations
+- `src/api/household.ts` — people and days (`null` until set up)
 
-Two query-key namespaces: `['products', ...]` and `['stock', ...]`. Mutations that affect both namespaces (e.g. adding/deleting a stock entry) must invalidate both.
+Query-key namespaces: `['products', ...]`, `['stock', ...]` and `['household']`. Saving the household changes targets, so it invalidates the other two. Mutations that affect both namespaces (e.g. adding/deleting a stock entry) must invalidate both.
+
+### Checklist
+`src/components/checklist/checklist.ts` decides a need's status and the progress; use it rather than comparing amounts in components. `starterNeeds.ts` holds the official advice that a new household starts from. The fields `area`, `tracking`, `answer` and `followsHousehold` can be missing in data cached by version 0.29 or older.
 
 ### Login
 `AuthProvider` asks `/me` who is logged in and shows `LoginPage` when nobody is. The session is an HttpOnly cookie, so code never sees it. Only the last known user (no password) is in `localStorage`, so that the app opens offline. A `401` on any request shows the login page over the mounted app, so forms keep their content.

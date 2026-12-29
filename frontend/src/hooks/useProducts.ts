@@ -1,5 +1,6 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
+  answerProduct,
   createProduct,
   deleteProduct,
   getProduct,
@@ -8,14 +9,14 @@ import {
   addStockEntry,
   updateProduct,
 } from '../api/products'
-import type { Category, Product, ProductPayload, StockEntry, StockEntryPayload } from '../types'
+import type { Answer, Category, Product, ProductPayload, StockEntry, StockEntryPayload } from '../types'
 import { useBackendStatus } from '../context/useBackendStatus'
 import { isBackendUnreachable } from '../api/client'
 import { db } from '../offline/db'
-import { applyOpsToCache, applyProductOpsToCache } from '../offline/applyOpsToCache'
+import { applyOpsToCache, applyProductOpsToCache, productChanges, productFromPayload } from '../offline/applyOpsToCache'
 import { saveQueryCache } from '../offline/queryPersister'
 
-const PRODUCT_OP_TYPES = ['CREATE_PRODUCT', 'UPDATE_PRODUCT', 'DELETE_PRODUCT'] as const
+const PRODUCT_OP_TYPES = ['CREATE_PRODUCT', 'UPDATE_PRODUCT', 'DELETE_PRODUCT', 'ANSWER_PRODUCT'] as const
 
 async function getPendingProductOps() {
   return db.pendingOps
@@ -78,16 +79,7 @@ export const useProduct = (id: number) => {
           .sortBy('createdAt')
         const createOp = ops.find((op) => op.type === 'CREATE_PRODUCT')
         if (!createOp) return undefined
-        const p = createOp.payload as ProductPayload
-        const base: Product = {
-          id,
-          name: p.name,
-          category: p.category,
-          unit: p.unit,
-          targetQuantity: p.targetQuantity,
-          currentStock: 0,
-          notes: p.notes ?? null,
-        }
+        const base = productFromPayload(id, createOp.payload as ProductPayload)
         // Apply any subsequent UPDATE ops on this temp product
         const [result] = applyProductOpsToCache([base], ops.filter((op) => op.type !== 'CREATE_PRODUCT'))
         return result ?? base
@@ -166,15 +158,7 @@ export const useCreateProduct = () => {
         payload,
         createdAt: Date.now(),
       })
-      return {
-        id: tempId,
-        name: payload.name,
-        category: payload.category,
-        unit: payload.unit,
-        targetQuantity: payload.targetQuantity,
-        currentStock: 0,
-        notes: payload.notes ?? null,
-      }
+      return productFromPayload(tempId, payload)
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['products'] })
@@ -206,19 +190,50 @@ export const useUpdateProduct = (id: number) => {
         beforeSnapshot,
         createdAt: Date.now(),
       })
-      return {
-        id,
-        name: payload.name,
-        category: payload.category,
-        unit: payload.unit,
-        targetQuantity: payload.targetQuantity,
-        currentStock: qc.getQueryData<Product>(['products', id])?.currentStock ?? 0,
-        notes: payload.notes ?? null,
-      }
+      return { id, currentStock: 0, ...qc.getQueryData<Product>(['products', id]), ...productChanges(payload) }
     },
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['products'] })
       saveQueryCache()
+    },
+  })
+}
+
+/** Shows the answer at once, since one answers many in a row. */
+export const useAnswerProduct = () => {
+  const qc = useQueryClient()
+  const isOffline = useBackendStatus()
+  return useMutation({
+    mutationKey: ['answer'],
+    mutationFn: async ({ id, answer }: { id: number; answer: Answer | null }): Promise<void> => {
+      if (!isOffline && id > 0) {
+        try {
+          await answerProduct(id, answer)
+          return
+        } catch (e) {
+          if (!isBackendUnreachable(e)) throw e
+        }
+      }
+      await db.pendingOps.add({
+        type: 'ANSWER_PRODUCT',
+        productId: id,
+        entryId: null,
+        tempId: null,
+        payload: { answer },
+        createdAt: Date.now(),
+      })
+    },
+    onMutate: async ({ id, answer }) => {
+      await qc.cancelQueries({ queryKey: ['products', null] })
+      qc.setQueryData<Product[]>(['products', null], (old) =>
+        old?.map((p) => (p.id === id ? { ...p, answer } : p)))
+    },
+    onSettled: () => {
+      // A refetch before the last answer is saved would show the old one again
+      if (qc.isMutating({ mutationKey: ['answer'] }) > 1) return
+      void qc.invalidateQueries({ queryKey: ['products'] })
+      void qc.invalidateQueries({ queryKey: ['stock'] })
+      void saveQueryCache()
     },
   })
 }

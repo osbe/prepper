@@ -6,7 +6,6 @@ import jakarta.inject.Inject;
 import jakarta.ws.rs.NotFoundException;
 import java.util.List;
 import se.oskr.api.StockApi;
-import se.oskr.core.domain.Product;
 import se.oskr.core.domain.StockEntry;
 import se.oskr.core.service.ProductService;
 import se.oskr.core.service.StockService;
@@ -19,6 +18,8 @@ public class StockResource implements StockApi {
   @Inject StockService stockService;
 
   @Inject ProductService productService;
+
+  @Inject ProductMapper productMapper;
 
   @Override
   @RolesAllowed({"user", "admin"})
@@ -36,7 +37,7 @@ public class StockResource implements StockApi {
   @Override
   @RolesAllowed({"user", "admin"})
   public List<se.oskr.model.Product> getLowStock() {
-    return productService.listLowStock().stream().map(this::toProductDto).toList();
+    return productService.listLowStock().stream().map(productMapper::toDto).toList();
   }
 
   @Override
@@ -84,18 +85,6 @@ public class StockResource implements StockApi {
     dto.setNotes(e.notes);
     String status = e.product.category.expiryStatus(e.expiryDate);
     dto.setExpiryStatus(status != null ? se.oskr.model.ExpiryStatus.fromValue(status) : null);
-    return dto;
-  }
-
-  private se.oskr.model.Product toProductDto(Product p) {
-    se.oskr.model.Product dto = new se.oskr.model.Product();
-    dto.setId(p.id);
-    dto.setName(p.name);
-    dto.setCategory(se.oskr.model.Category.valueOf(p.category.name()));
-    dto.setUnit(se.oskr.model.Unit.valueOf(p.unit.name()));
-    dto.setTargetQuantity(p.targetQuantity);
-    dto.setCurrentStock(productService.currentStock(p.id));
-    dto.setNotes(p.notes);
     return dto;
   }
 }

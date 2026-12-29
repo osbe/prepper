@@ -7,7 +7,7 @@ import { useCanWrite } from './context/useAuth'
 import { SyncProvider } from './context/SyncProvider'
 import { ThemeProvider } from './context/ThemeProvider'
 import Layout from './components/layout/Layout'
-import DashboardPage from './pages/DashboardPage'
+import ChecklistPage from './pages/ChecklistPage'
 import FoodListPage from './pages/FoodListPage'
 import FoodDetailPage from './pages/FoodDetailPage'
 import FoodFormPage from './pages/FoodFormPage'
@@ -29,7 +29,7 @@ export default function App() {
           <BrowserRouter basename={(document.querySelector('base')?.getAttribute('href') ?? '/').replace(/\/$/, '') || '/'}>
             <Routes>
               <Route element={<Layout />}>
-                <Route index element={<DashboardPage />} />
+                <Route index element={<ChecklistPage />} />
                 <Route path="food" element={<FoodListPage />} />
                 <Route path="food/:id" element={<FoodDetailPage />} />
                 <Route path="water" element={<WaterPage />} />
