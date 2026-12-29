@@ -33,6 +33,10 @@
             <artifactId>quarkus-jackson</artifactId>
         </dependency>
         <dependency>
+            <groupId>io.quarkus</groupId>
+            <artifactId>quarkus-micrometer-registry-prometheus</artifactId>
+        </dependency>
+        <dependency>
             <groupId>com.interaso</groupId>
             <artifactId>webpush</artifactId>
             <version>1.3.0</version>

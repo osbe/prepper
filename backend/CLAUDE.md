@@ -34,7 +34,7 @@ Multi-module Maven project with a strict layered separation:
 
 - **`core/`** — Domain logic and data access, split into two sub-packages:
   - `se.oskr.core.domain` — JPA entities (`Product`, `StockEntry`, `Household`, `Place`, `User`) and enums (`Access`, `Category`, `Unit`, `Area`, `Tracking`, `Answer`)
-  - `se.oskr.core.service` — Application-scoped services (`ProductService`, `StockService`, `PlaceService`, `HouseholdService`, `BackupService`, `ReminderService`, `PushService`, `UserService`) with transactional methods
+  - `se.oskr.core.service` — Application-scoped services (`ProductService`, `StockService`, `PlaceService`, `HouseholdService`, `BackupService`, `ReminderService`, `PushService`, `SupplyMetrics`, `UserService`) with transactional methods
 - **`rest/`** — HTTP layer only. The OpenAPI spec (`rest/src/main/resources/openapi.yaml`) is the source of truth; JAX-RS interfaces are **generated** by the OpenAPI Generator Maven plugin during build. `ProductResource` and `StockResource` implement the generated interfaces.
 - **`app/`** — Aggregator module. Brings together `core` and `rest`, holds `application.properties` and `import.sql`.
 
@@ -53,6 +53,8 @@ A `StockEntry` is `packageCount` packages of `quantity` each, so amounts are alw
 `ReminderService` runs daily and decides what to send; `PushService` encrypts and sends it. The key pair for push is made on first use and kept in the `pushkey` table. Replacing it silences every phone until notifications are turned on again there. `app.push.endpoints` limits which addresses the server will call; do not loosen it. The scheduler is off in tests, which call `remind(date)` instead.
 
 The backup job, which lives in the `infrastructure` repo, sets `backup.finishedat` directly in the database. Renaming that table or column needs a change there too, or the app will warn that backups have stopped.
+
+`SupplyMetrics` holds the numbers that Grafana shows, on the management port (9000), never on 8080, which the web app's proxy opens to the internet. Keep names out of them. It repeats sums that the web app does itself to work offline (`needStatus`, `waterSupply`, `foodSupply`), so change them together. The dashboard is in the `infrastructure` repo (`tools/dashboards.py`) and uses the metrics by name.
 
 There is no seed data: `app/src/main/resources/import.sql` is intentionally empty, and stock is added through the API.
 

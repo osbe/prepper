@@ -179,6 +179,7 @@ The `infrastructure` repo holds the `HelmRelease`s for the whole stack. Flux ins
 | `auth.createSecret` | `true` | Render the auth Secret from these values |
 | `cors.origins` | `http://localhost:3000` | Comma-separated browser origins allowed to call the API. Only needed for browser clients on another origin; the web app calls the API through its own. Never leave it empty — Quarkus allows every origin when none are configured |
 | `service.type` / `service.port` | `ClusterIP` / `8080` | Service exposure |
+| – | `9000` | Port `metrics` on the Service, for Prometheus or VictoriaMetrics at `/q/metrics`. It has no login, so keep it inside the cluster |
 | `resources` | 100m/256Mi → 500m/512Mi | Container requests and limits |
 | `fullnameOverride` | `prepper-backend` | Name for the rendered resources, and the prefix of the Secret and ConfigMap names |
 | `livenessProbe.initialDelaySeconds` / `periodSeconds` | `30` / `10` | Liveness probe timing on `/q/health/live` |

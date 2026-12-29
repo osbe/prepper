@@ -23,6 +23,9 @@ spec:
             - name: http
               containerPort: 8080
               protocol: TCP
+            - name: metrics
+              containerPort: 9000
+              protocol: TCP
           envFrom:
             - secretRef:
                 name: {{ include "prepper-backend.fullname" . }}-db-secret

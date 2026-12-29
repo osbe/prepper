@@ -83,6 +83,8 @@ The full contract is in [`rest/src/main/resources/openapi.yaml`](rest/src/main/r
 
 Health checks are exposed separately at `/q/health` (plus `/q/health/live` and `/q/health/ready`, which the Helm chart's probes use). They require no authentication.
 
+`/q/metrics`, on port **9000**, has numbers for Prometheus or VictoriaMetrics: how long water and food last, the checklist by area, packages by date, what is put in and taken out, and the age of the last backup (`SupplyMetrics`). They hold no names of things or people, and are worked out once a minute. The port has no login, so do not expose it. It is separate because the web app's proxy passes on everything under `/api/` to port 8080.
+
 ### Authentication and roles
 
 HTTP Basic Auth for apps and scripts, or a session cookie for the web app, backed by users in the database. Three roles:

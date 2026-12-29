@@ -19,6 +19,8 @@ public class StockService {
 
   @Inject Session entityManager;
 
+  @Inject SupplyMetrics metrics;
+
   @Transactional
   public List<StockEntry> listForProduct(long productId) {
     return StockEntry.list("product.id = ?1 ORDER BY expiryDate ASC NULLS LAST, id", productId);
@@ -55,6 +57,7 @@ public class StockService {
           .setParameter("id", operationId)
           .executeUpdate();
     }
+    metrics.added(entry.packageCount);
     return Optional.of(entry);
   }
 
@@ -92,6 +95,11 @@ public class StockService {
     found.ifPresent(
         entry -> {
           int count = Math.addExact(entry.packageCount, change);
+          if (change > 0) {
+            metrics.added(change);
+          } else {
+            metrics.taken(entry, Math.min(-change, entry.packageCount));
+          }
           if (count > 0) {
             entry.packageCount = count;
           } else {
@@ -121,7 +129,13 @@ public class StockService {
 
   @Transactional
   public boolean delete(long id) {
-    return StockEntry.deleteById(id);
+    Optional<StockEntry> found = findLocked(id);
+    found.ifPresent(
+        entry -> {
+          metrics.taken(entry, entry.packageCount);
+          entry.delete();
+        });
+    return found.isPresent();
   }
 
   @Transactional

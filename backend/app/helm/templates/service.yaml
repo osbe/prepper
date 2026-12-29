@@ -12,5 +12,9 @@ spec:
       targetPort: 8080
       protocol: TCP
       name: http
+    - port: 9000
+      targetPort: metrics
+      protocol: TCP
+      name: metrics
   selector:
     {{- include "prepper-backend.selectorLabels" . | nindent 4 }}
