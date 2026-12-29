@@ -76,6 +76,7 @@ The full contract is in [`rest/src/main/resources/openapi.yaml`](rest/src/main/r
 | `PUT` | `/places` | Add a place, or move a box with everything in it |
 | `PUT` | `/places/{id}` | Rename a place |
 | `DELETE` | `/places/{id}` | Delete an empty place |
+| `GET` | `/backup` | When the database was last backed up |
 | `GET` | `/push/key` | Key that a browser needs to subscribe to notifications |
 | `POST` | `/push/subscribe`, `/push/unsubscribe` | Turn reminders on or off for a phone or browser |
 | `POST` | `/push/test` | Send a test notification |
@@ -86,9 +87,9 @@ Health checks are exposed separately at `/q/health` (plus `/q/health/live` and `
 
 HTTP Basic Auth for apps and scripts, or a session cookie for the web app, backed by users in the database. Three roles:
 
-- **`user`** — read-only. All `GET` endpoints except `/accounts`.
+- **`user`** — read-only. All `GET` endpoints except `/accounts` and `/backup`.
 - **`admin`** — also all writes to the supplies.
-- **`manager`** — also `/accounts`.
+- **`manager`** — also `/accounts` and `/backup`.
 
 People are added in the app and choose their own password with an invite. The user `admin` is built in, has all three roles and cannot be changed through the API. It is the way in for the first login, and if everyone has forgotten their password. Its password comes from `APP_ADMIN_PASSWORD` (`admin` in dev) and is applied at every start.
 
@@ -112,6 +113,7 @@ These are computed by the backend and are not configurable:
 - **Targets can follow the household.** They are kept as an amount per person and day, and recalculated when the household changes. At the first setup every existing amount starts to follow, taken to be for 7 days.
 - **Boxes** are places that stand in another place, one level deep. Entries name their place in `location`; an unknown name creates it, and case does not matter.
 - **Reminders** go out as push notifications at 17:00 Swedish time: when an item has not been checked for `checkEveryMonths`, at most once a month, and when items expire within 30 days, once per item and at most once a week. The time and time zone are `app.reminder.cron` and `app.reminder.time-zone`.
+- **Late backups** give those who manage people a notification at the same time every day, when the last good one is more than two days old. The backup job has to report each one; see [DEPLOY.md](DEPLOY.md#backups).
 - Deleting a product cascades to every stock entry belonging to it.
 
 ### Validation

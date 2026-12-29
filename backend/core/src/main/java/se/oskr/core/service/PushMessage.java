@@ -10,6 +10,7 @@ public record PushMessage(Type type, Long count, List<String> names, String lang
   public enum Type {
     CHECK_DUE,
     EXPIRING,
+    BACKUP_LATE,
     TEST
   }
 

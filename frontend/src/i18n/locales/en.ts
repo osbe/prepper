@@ -69,6 +69,9 @@ const en = {
     remove_confirm: '{{name}} is logged out from all devices at once and cannot log in again. The supplies are not affected.',
     own_hint: 'Someone else who manages people can change what you may do, or remove you.',
     loading_error: 'Could not load the people.',
+    backup: 'Latest backup: {{date}}',
+    backup_unknown: 'No backup job has reported yet, so you will not be warned if backups stop working.',
+    backup_late: 'It is more than two days old, so the backups have probably stopped working.',
   },
   invite: {
     title: 'Hello {{name}}!',

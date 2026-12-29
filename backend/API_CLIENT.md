@@ -230,6 +230,7 @@ display strings. The backend never returns human-readable labels.
 | `PUT` | `/accounts/{id}/access` | manager | `{"access": "READ"}` |
 | `POST` | `/accounts/{id}/invite` | manager | A new invite, for a forgotten password |
 | `DELETE` | `/accounts/{id}` | manager | `204`. Logs the person out everywhere |
+| `GET` | `/backup` | manager | `isLate`, and `finishedAt` once a backup job has reported |
 | `GET` | `/household` | user | `404` until it is set up |
 | `PUT` | `/household` | admin | Sets up or changes it. Recalculates targets |
 | `GET` | `/products` | user | Optional `?category=`. Returns everything, unpaginated, oldest first |
@@ -356,8 +357,10 @@ list; the client owns all of that copy. With 8 categories and 2 statuses there a
 
 ### Push messages
 
-Reminders are Web Push messages with JSON: `type` (`CHECK_DUE`, `EXPIRING` or `TEST`), `language`, and
-where it applies `count` and `names` (at most three). The client has the texts.
+Reminders are Web Push messages with JSON: `type` (`CHECK_DUE`, `EXPIRING`, `BACKUP_LATE` or
+`TEST`), `language`, and where it applies `count` and `names` (at most three). The client has the texts.
+`BACKUP_LATE` goes only to those who manage people, every day until there is a new backup. Its
+`count` is the age of the last one in days.
 
 ## 8. Validation
 

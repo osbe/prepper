@@ -3,6 +3,7 @@ package se.oskr;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.hasSize;
 import static org.hamcrest.Matchers.is;
+import static org.hamcrest.Matchers.notNullValue;
 import static org.hamcrest.Matchers.nullValue;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 
@@ -22,6 +23,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
+import se.oskr.core.domain.Backup;
 import se.oskr.core.domain.Household;
 import se.oskr.core.domain.Product;
 import se.oskr.core.domain.PushSubscription;
@@ -85,7 +87,8 @@ class ChecksAndRemindersTest {
               Product.deleteAll();
               Household.deleteAll();
               PushSubscription.deleteAll();
-              ReminderState.update("checkSentOn = null, expirySentOn = null");
+              ReminderState.update("checkSentOn = null, expirySentOn = null, backupSentOn = null");
+              setLastBackup("NULL");
             });
   }
 
@@ -214,6 +217,38 @@ class ChecksAndRemindersTest {
     pushServices.status = 201;
     remindOn(TODAY.plusDays(1));
     assertEquals(2, pushServices.endpoints.size());
+  }
+
+  // Backups
+
+  @Test
+  void warnsThoseWhoManageOnceADayWhileBackupsAreLate() {
+    subscribe(PHONE, "sv");
+    subscribeAs("admin", TABLET, "en").statusCode(204);
+    remindOn(TODAY);
+    lastBackup().body("finishedAt", nullValue()).body("isLate", is(false));
+    backUp("47 hours");
+    remindOn(TODAY);
+    lastBackup().body("finishedAt", notNullValue()).body("isLate", is(false));
+    assertMessages();
+
+    backUp("61 hours");
+    lastBackup().body("isLate", is(true));
+    remindOn(TODAY);
+    remindOn(TODAY);
+    assertMessages("{\"type\":\"BACKUP_LATE\",\"count\":2,\"language\":\"en\"}");
+    assertEquals(List.of(TABLET), pushServices.endpoints);
+    remindOn(TODAY.plusDays(1));
+    assertEquals(2, pushServices.messages.size());
+
+    backUp("1 hour");
+    remindOn(TODAY.plusDays(2));
+    assertEquals(2, pushServices.messages.size());
+  }
+
+  @Test
+  void onlyThoseWhoManageSeeTheBackup() {
+    as("user").get("/backup").then().statusCode(403);
   }
 
   // Subscriptions
@@ -346,8 +381,28 @@ class ChecksAndRemindersTest {
     return as("user").get("/products/" + need + "/stock").then().body("", hasSize(1));
   }
 
+  /** Does what the backup job does. */
+  private static void backUp(String ago) {
+    QuarkusTransaction.requiringNew()
+        .run(() -> setLastBackup("now() - interval '%s'".formatted(ago)));
+  }
+
+  private static void setLastBackup(String when) {
+    Backup.getEntityManager()
+        .createNativeQuery("UPDATE backup SET finishedat = " + when)
+        .executeUpdate();
+  }
+
+  private static ValidatableResponse lastBackup() {
+    return as("admin").get("/backup").then().statusCode(200);
+  }
+
   private ValidatableResponse subscribe(String endpoint, String language) {
-    return as("user")
+    return subscribeAs("user", endpoint, language);
+  }
+
+  private ValidatableResponse subscribeAs(String user, String endpoint, String language) {
+    return as(user)
         .body(
             "{\"endpoint\":\"%s\",\"p256dh\":\"%s\",\"auth\":\"%s\",\"language\":\"%s\"}"
                 .formatted(endpoint, receiver.p256dh(), receiver.auth(), language))

@@ -194,6 +194,16 @@ The proxy in front must pass on `Host` and set `X-Forwarded-Proto`, replacing an
 
 The database schema is updated by the application itself at startup (Flyway). Take a backup before upgrading; there is no automatic way back.
 
+## Backups
+
+The chart does not make any. A backup job can report each good backup, and then the app shows when it was made and warns those who manage people once it is more than two days old:
+
+```sql
+UPDATE backup SET finishedat = now();
+```
+
+Run it in the application's database after the backup is finished and checked. Until it has been run once there are no warnings.
+
 ## Chart structure
 
 ```

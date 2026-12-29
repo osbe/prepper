@@ -10,6 +10,10 @@ const TEXTS = {
       title: count === 1 ? 'En vara går snart ut' : `${count} varor går snart ut`,
       body: list(names, count, 'och'),
     }),
+    BACKUP_LATE: ({ count }) => ({
+      title: 'Säkerhetskopieringen har slutat fungera',
+      body: `Den senaste kopian är ${count} dagar gammal.`,
+    }),
     TEST: () => ({ title: 'Påminnelser är på', body: 'Så här ser de ut.' }),
   },
   en: {
@@ -21,11 +25,15 @@ const TEXTS = {
       title: count === 1 ? 'One item expires soon' : `${count} items expire soon`,
       body: list(names, count, 'and'),
     }),
+    BACKUP_LATE: ({ count }) => ({
+      title: 'The backups have stopped working',
+      body: `The latest one is ${count} days old.`,
+    }),
     TEST: () => ({ title: 'Reminders are on', body: 'This is what they look like.' }),
   },
 }
 
-const PAGES = { CHECK_DUE: 'check', EXPIRING: 'supplies', TEST: 'check' }
+const PAGES = { CHECK_DUE: 'check', EXPIRING: 'supplies', BACKUP_LATE: 'people', TEST: 'check' }
 
 function list(names, count, and) {
   if (count > names.length) return `${names.join(', ')}…`

@@ -5,6 +5,7 @@ import { useAuth } from '../context/useAuth'
 import { useBackendStatus } from '../context/useBackendStatus'
 import { usePeople } from '../hooks/usePeople'
 import AddPersonSheet from '../components/people/AddPersonSheet'
+import LastBackup from '../components/people/LastBackup'
 import PersonSheet from '../components/people/PersonSheet'
 import { chipClass } from '../components/ui/formClasses'
 
@@ -56,6 +57,7 @@ export default function PeoplePage() {
           </li>
         ))}
       </ul>
+      <LastBackup />
 
       {isAdding && <AddPersonSheet onClose={() => setIsAdding(false)} />}
       {editing && <PersonSheet person={editing} onClose={() => setEditingId(null)} />}

@@ -15,6 +15,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.regex.Pattern;
 import org.eclipse.microprofile.config.inject.ConfigProperty;
+import se.oskr.core.domain.Access;
 import se.oskr.core.domain.PushSubscription;
 
 /** Notifications on phones and in browsers that have asked for them. */
@@ -96,8 +97,22 @@ public class PushService {
    */
   @Transactional
   public boolean sendToAll(PushMessage message) {
+    return send(PushSubscription.listAll(), message);
+  }
+
+  /**
+   * @return whether anyone got it
+   */
+  @Transactional
+  public boolean sendToManagers(PushMessage message) {
+    return send(
+        PushSubscription.list("userId IN (SELECT id FROM User WHERE access = ?1)", Access.MANAGE),
+        message);
+  }
+
+  private boolean send(List<PushSubscription> subscriptions, PushMessage message) {
     boolean isSent = false;
-    for (PushSubscription subscription : PushSubscription.<PushSubscription>listAll()) {
+    for (PushSubscription subscription : subscriptions) {
       isSent |= send(subscription, message);
     }
     return isSent;

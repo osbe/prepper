@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { AxiosError } from 'axios'
 import client from '../api/client'
+import type { Backup } from '../api/backup'
 import type { Person } from '../api/people'
 import i18n from '../i18n'
 import { AuthContext } from '../context/AuthContext'
@@ -12,6 +13,7 @@ import InvitePage from './InvitePage'
 import PeoplePage from './PeoplePage'
 
 let people: Person[]
+let backup: Backup
 let password: string
 let inviteWorks: boolean
 const writes: string[] = []
@@ -25,6 +27,7 @@ client.defaults.adapter = async (config) => {
   }
   const url = config.url!
   if (url === '/accounts' && config.method === 'get') return reply(200, people)
+  if (url === '/backup') return reply(200, backup)
   if (url === '/login') {
     writes.push(`login ${new URLSearchParams(config.data as string).get('j_username')}`)
     return reply(200)
@@ -65,6 +68,7 @@ beforeEach(async () => {
   logout.mockClear()
   password = 'the right one'
   inviteWorks = true
+  backup = { finishedAt: '2026-12-29T12:00:00Z', isLate: false }
   const base = { hasPassword: true, isBuiltIn: false }
   people = [
     { ...base, id: 1, username: 'admin', access: 'MANAGE', isBuiltIn: true },
@@ -113,6 +117,26 @@ describe('PeoplePage', () => {
     await click('Delete')
     await waitFor(() => expect(screen.queryByText('Bo')).not.toBeInTheDocument())
     expect(writes[1]).toBe('delete /accounts/3')
+  })
+})
+
+describe('LastBackup', () => {
+  it('shows when it was made, and warns only when it is late', async () => {
+    setup(<PeoplePage />)
+    expect(await screen.findByText(/^Latest backup: .*2026/)).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('warns when it is late', async () => {
+    backup = { ...backup, isLate: true }
+    setup(<PeoplePage />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('more than two days old')
+  })
+
+  it('says so when no job has reported', async () => {
+    backup = { finishedAt: null, isLate: false }
+    setup(<PeoplePage />)
+    expect(await screen.findByText(/No backup job has reported yet/)).toBeInTheDocument()
   })
 })
 

@@ -271,6 +271,23 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         "403":
           $ref: '#/components/responses/Forbidden'
+  /backup:
+    get:
+      summary: When the database was last backed up
+      operationId: getBackup
+      tags:
+        - Backup
+      responses:
+        "200":
+          description: The last good backup, as told by the job that makes them
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Backup'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
   /household:
     get:
       summary: Get the household that the checklist is for
@@ -1097,6 +1114,18 @@ components:
       properties:
         access:
           $ref: '#/components/schemas/Access'
+    Backup:
+      type: object
+      required:
+        - isLate
+      properties:
+        finishedAt:
+          type: string
+          format: date-time
+          description: Missing if no backup job has ever told of one
+        isLate:
+          type: boolean
+          description: Whether it is more than two days old
     Account:
       type: object
       required:

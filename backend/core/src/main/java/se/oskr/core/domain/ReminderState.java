@@ -16,4 +16,6 @@ public class ReminderState extends PanacheEntityBase {
   public LocalDate checkSentOn;
 
   public LocalDate expirySentOn;
+
+  public LocalDate backupSentOn;
 }

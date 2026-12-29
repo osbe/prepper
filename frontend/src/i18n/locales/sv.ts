@@ -69,6 +69,9 @@ const sv = {
     remove_confirm: '{{name}} loggas ut från alla enheter med en gång och kan inte logga in igen. Förrådet påverkas inte.',
     own_hint: 'Någon annan som hanterar personer kan ändra dina rättigheter eller ta bort dig.',
     loading_error: 'Kunde inte hämta personerna.',
+    backup: 'Senaste säkerhetskopian: {{date}}',
+    backup_unknown: 'Ingen säkerhetskopiering har hört av sig än, så du får ingen varning om den slutar fungera.',
+    backup_late: 'Den är mer än två dagar gammal, så säkerhetskopieringen har troligen slutat fungera.',
   },
   invite: {
     title: 'Hej {{name}}!',

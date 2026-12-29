@@ -8,11 +8,15 @@ import jakarta.transaction.Transactional;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
+import se.oskr.core.domain.Backup;
 import se.oskr.core.domain.Household;
 import se.oskr.core.domain.ReminderState;
 import se.oskr.core.domain.StockEntry;
 
-/** Reminds the household to check its supplies, and to use what soon expires. */
+/**
+ * Reminds the household to check its supplies and to use what soon expires, and warns those who
+ * manage people when the backups have stopped.
+ */
 @ApplicationScoped
 public class ReminderService {
 
@@ -27,6 +31,8 @@ public class ReminderService {
 
   @Inject PushService pushService;
 
+  @Inject BackupService backupService;
+
   @Scheduled(cron = "{app.reminder.cron}", timeZone = "{app.reminder.time-zone}")
   void daily() {
     remind(LocalDate.now());
@@ -39,6 +45,7 @@ public class ReminderService {
     ReminderState state = ReminderState.findById(ReminderState.ID, LockModeType.PESSIMISTIC_WRITE);
     remindOfCheck(state, today);
     remindOfExpiry(state, today);
+    warnOfBackup(state, today);
   }
 
   private void remindOfCheck(ReminderState state, LocalDate today) {
@@ -75,6 +82,15 @@ public class ReminderService {
     if (pushService.sendToAll(message(PushMessage.Type.EXPIRING, (long) expiring.size(), names))) {
       state.expirySentOn = today;
       expiring.forEach(entry -> entry.expiryRemindedFor = entry.expiryDate);
+    }
+  }
+
+  private void warnOfBackup(ReminderState state, LocalDate today) {
+    Backup backup = backupService.last();
+    if (!backup.isLate() || today.equals(state.backupSentOn)) return;
+    long days = backup.age().toDays();
+    if (pushService.sendToManagers(message(PushMessage.Type.BACKUP_LATE, days, null))) {
+      state.backupSentOn = today;
     }
   }
 
