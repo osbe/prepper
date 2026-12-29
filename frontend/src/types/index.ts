@@ -43,6 +43,8 @@ export type Answer = 'HAVE' | 'MISSING' | 'NOT_NEEDED'
 export interface Household {
   people: number
   days: number
+  /** Missing in data that version 0.32 or older has saved on the device */
+  checkEveryMonths?: number
 }
 
 export interface Product {
@@ -75,6 +77,8 @@ export interface StockEntry {
   location: string | null
   notes: string | null
   expiryStatus: 'APPROACHING' | 'EXPIRED' | null
+  /** When someone last saw that it is still there */
+  checkedOn?: string | null
 }
 
 export interface ProductPayload {

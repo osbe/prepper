@@ -3,11 +3,11 @@ import Dexie, { type Table } from 'dexie'
 export interface PendingOp {
   id?: number
   type: 'ADD' | 'PATCH' | 'UPDATE' | 'DELETE' | 'CREATE_PRODUCT' | 'UPDATE_PRODUCT' | 'DELETE_PRODUCT' | 'ANSWER_PRODUCT'
-    | 'CHANGE_COUNT' | 'MOVE' | 'SAVE_PLACE'
+    | 'CHANGE_COUNT' | 'CHECK' | 'MOVE' | 'SAVE_PLACE'
   productId: number    // for hydration — which cache key to update; also the temp product ID for CREATE_PRODUCT ops; 0 for SAVE_PLACE
   entryId: number | null  // server ID or temp ID for subsequent ops on offline-added entries
   tempId: number | null   // negative int: for ADD ops = stock entry tempId, for CREATE_PRODUCT = product tempId
-  payload: unknown     // { change, operationId } | { location } | { name, inside } | StockEntryPayload | ProductPayload | { quantity: number } | { answer: Answer | null } | null
+  payload: unknown     // { change, operationId } | { checkedOn } | { location } | { name, inside } | StockEntryPayload | ProductPayload | { quantity: number } | { answer: Answer | null } | null
   beforeSnapshot?: unknown  // snapshot of entity at time of queuing, used for conflict detection on UPDATE ops
   createdAt: number
 }

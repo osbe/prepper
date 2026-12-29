@@ -56,6 +56,7 @@ The full contract is in [`rest/src/main/resources/openapi.yaml`](rest/src/main/r
 | `PUT` | `/stock/{id}` | Replace all fields of a stock entry |
 | `POST` | `/stock/{id}/count-changes` | Take packages or put them back. Safe to repeat |
 | `PUT` | `/stock/{id}/place` | Move a stock entry |
+| `PUT` | `/stock/{id}/check` | Note that a stock entry is still there |
 | `PATCH` | `/stock/{id}` | Update only the quantity per package |
 | `DELETE` | `/stock/{id}` | Delete a stock entry (fully consumed) |
 | `GET` | `/stock/expired` | Entries whose expiry date has passed |
@@ -66,6 +67,9 @@ The full contract is in [`rest/src/main/resources/openapi.yaml`](rest/src/main/r
 | `PUT` | `/places` | Add a place, or move a box with everything in it |
 | `PUT` | `/places/{id}` | Rename a place |
 | `DELETE` | `/places/{id}` | Delete an empty place |
+| `GET` | `/push/key` | Key that a browser needs to subscribe to notifications |
+| `POST` | `/push/subscribe`, `/push/unsubscribe` | Turn reminders on or off for a phone or browser |
+| `POST` | `/push/test` | Send a test notification |
 
 Health checks are exposed separately at `/q/health` (plus `/q/health/live` and `/q/health/ready`, which the Helm chart's probes use). They require no authentication.
 
@@ -97,6 +101,7 @@ These are computed by the backend and are not configurable:
 - `/stock/expired` and `/stock/expiring` never overlap: an entry expiring **today** counts as expiring, not expired. Both are ordered oldest expiry first.
 - **Targets can follow the household.** They are kept as an amount per person and day, and recalculated when the household changes. At the first setup every existing amount starts to follow, taken to be for 7 days.
 - **Boxes** are places that stand in another place, one level deep. Entries name their place in `location`; an unknown name creates it, and case does not matter.
+- **Reminders** go out as push notifications at 17:00 Swedish time: when an item has not been checked for `checkEveryMonths`, at most once a month, and when items expire within 30 days, once per item and at most once a week. The time and time zone are `app.reminder.cron` and `app.reminder.time-zone`.
 - Deleting a product cascades to every stock entry belonging to it.
 
 ### Validation

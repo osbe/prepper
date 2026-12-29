@@ -9,11 +9,12 @@ import { makeProductsQueryFn, makeProductStockQueryFn } from '../../hooks/usePro
 import { makeHouseholdQueryFn } from '../../hooks/useHousehold'
 import { makePlacesQueryFn } from '../../hooks/usePlaces'
 import { useSync } from '../../context/useSync'
+import { refreshPush } from '../../push/push'
 import { saveQueryCache } from '../../offline/queryPersister'
 import type { Product } from '../../types'
 
 export default function Layout() {
-  const { t } = useTranslation()
+  const { t, i18n } = useTranslation()
   const qc = useQueryClient()
   const {
     setPrefetching, conflicts, clearConflicts, rejectedCount, clearRejected, isForbidden, clearForbidden, pendingCount,
@@ -41,6 +42,10 @@ export default function Layout() {
       saveQueryCache()
     })
   }, [qc, setPrefetching])
+
+  useEffect(() => {
+    refreshPush(i18n.language).catch((e: unknown) => console.warn('[push] could not refresh', e))
+  }, [i18n.language])
 
   // Persist the query cache whenever the app is backgrounded (e.g. user switches apps
   // on mobile). TanStack Query background refetches keep the in-memory cache fresh but

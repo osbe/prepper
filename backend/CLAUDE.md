@@ -34,7 +34,7 @@ Multi-module Maven project with a strict layered separation:
 
 - **`core/`** — Domain logic and data access, split into two sub-packages:
   - `se.oskr.core.domain` — JPA entities (`Product`, `StockEntry`, `Household`, `Place`, `User`) and enums (`Category`, `Unit`, `Area`, `Tracking`, `Answer`)
-  - `se.oskr.core.service` — Application-scoped services (`ProductService`, `StockService`, `PlaceService`, `HouseholdService`) with transactional methods
+  - `se.oskr.core.service` — Application-scoped services (`ProductService`, `StockService`, `PlaceService`, `HouseholdService`, `ReminderService`, `PushService`) with transactional methods
 - **`rest/`** — HTTP layer only. The OpenAPI spec (`rest/src/main/resources/openapi.yaml`) is the source of truth; JAX-RS interfaces are **generated** by the OpenAPI Generator Maven plugin during build. `ProductResource` and `StockResource` implement the generated interfaces.
 - **`app/`** — Aggregator module. Brings together `core` and `rest`, holds `application.properties` and `import.sql`.
 
@@ -50,6 +50,8 @@ A `Product` is a need on the checklist: an amount, or something one has or lacks
 
 A `StockEntry` is `packageCount` packages of `quantity` each, so amounts are always the product of the two. Change the count through `StockService.changeCount`: it is relative, and the `operation` table makes a repeated request harmless. `PlaceService` locks the `place` table while it changes it, so that boxes cannot end up inside boxes.
 
+`ReminderService` runs daily and decides what to send; `PushService` encrypts and sends it. The key pair for push is made on first use and kept in the `pushkey` table. Replacing it silences every phone until notifications are turned on again there. `app.push.endpoints` limits which addresses the server will call; do not loosen it. The scheduler is off in tests, which call `remind(date)` instead.
+
 There is no seed data: `app/src/main/resources/import.sql` is intentionally empty, and stock is added through the API.
 
 Production configuration is supplied via environment variables: `DB_URL`, `DB_USER`, `DB_PASSWORD` for the datasource, and `APP_ADMIN_PASSWORD` / `APP_USER_PASSWORD` for the seeded users (defaulting to `admin` / `user` in dev). `Startup.java` deletes and recreates both users on every application start, so changing those variables and restarting rotates the passwords.
@@ -60,7 +62,7 @@ The `rest` module runs `openapi-generator-maven-plugin` (jaxrs-spec, interface-o
 
 `useBeanValidation=true`, so the `required:` lists in the spec become `@NotNull` on the generated models and `@Valid @NotNull` on the body parameters — the spec is what actually enforces required fields at runtime (via `quarkus-hibernate-validator`). Do not hand-write null checks in the resources for fields the spec already marks required; mark them required in the spec instead.
 
-The generator groups operations by the **first path segment**, not by tag (`useTags` is not enabled): `/products/...` → `ProductsApi`, `/stock/...` → `StockApi`, `/household` → `HouseholdApi`, `/places` → `PlacesApi`, `/me` → `MeApi`. `ProductResource`, `StockResource`, `HouseholdResource`, `MeResource` and `LogoutResource` implement these. `POST /login` is handled by Quarkus form authentication, not by a resource. Tags are still worth setting correctly — client generators and doc tools group by tag, so `/me` carries tag `Auth` to land in an `AuthApi` client class. `dateLibrary: java8` is set so date fields use `java.time.LocalDate`.
+The generator groups operations by the **first path segment**, not by tag (`useTags` is not enabled): `/products/...` → `ProductsApi`, `/stock/...` → `StockApi`, `/household` → `HouseholdApi`, `/places` → `PlacesApi`, `/push/...` → `PushApi`, `/me` → `MeApi`. `ProductResource`, `StockResource`, `HouseholdResource`, `MeResource` and `LogoutResource` implement these. `POST /login` is handled by Quarkus form authentication, not by a resource. Tags are still worth setting correctly — client generators and doc tools group by tag, so `/me` carries tag `Auth` to land in an `AuthApi` client class. `dateLibrary: java8` is set so date fields use `java.time.LocalDate`.
 
 HTTP settings (Basic auth, the web app's session cookie, CORS, proxy headers) live in `rest/src/main/resources/META-INF/microprofile-config.properties`, shared by tests and production. Do not move them to `app/`, where the tests would not see them.
 

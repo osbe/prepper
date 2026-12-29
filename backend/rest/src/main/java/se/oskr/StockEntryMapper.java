@@ -30,6 +30,7 @@ final class StockEntryMapper {
     dto.setExpiryDate(e.expiryDate);
     dto.setLocation(e.place != null ? e.place.name : null);
     dto.setNotes(e.notes);
+    dto.setCheckedOn(e.checkedOn);
     String status = e.product.category.expiryStatus(e.expiryDate);
     dto.setExpiryStatus(status != null ? se.oskr.model.ExpiryStatus.fromValue(status) : null);
     return dto;

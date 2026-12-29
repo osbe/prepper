@@ -11,6 +11,8 @@ public class Household extends PanacheEntityBase {
 
   public static final long ID = 1;
 
+  public static final int DEFAULT_CHECK_EVERY_MONTHS = 6;
+
   @Id public Long id = ID;
 
   @Column(nullable = false)
@@ -18,6 +20,9 @@ public class Household extends PanacheEntityBase {
 
   @Column(nullable = false)
   public int days;
+
+  @Column(nullable = false)
+  public int checkEveryMonths = DEFAULT_CHECK_EVERY_MONTHS;
 
   public int personDays() {
     return people * days;

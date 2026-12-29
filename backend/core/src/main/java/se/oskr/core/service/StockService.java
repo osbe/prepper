@@ -46,6 +46,7 @@ public class StockService {
     StockEntry entry = new StockEntry();
     entry.product = product.get();
     apply(entry, data);
+    entry.checkedOn = LocalDate.now();
     entry.persist();
     if (operationId != null) {
       entityManager
@@ -98,6 +99,24 @@ public class StockService {
           }
         });
     return found.isPresent();
+  }
+
+  /**
+   * Notes that someone has seen that the entry is still there. A check made offline may arrive
+   * after a later one, and the clock of a phone may be ahead.
+   */
+  @Transactional
+  public Optional<StockEntry> check(long id, LocalDate date) {
+    LocalDate today = LocalDate.now();
+    LocalDate checkedOn = date.isAfter(today) ? today : date;
+    Optional<StockEntry> found = findLocked(id);
+    found.ifPresent(
+        entry -> {
+          if (entry.checkedOn == null || checkedOn.isAfter(entry.checkedOn)) {
+            entry.checkedOn = checkedOn;
+          }
+        });
+    return found;
   }
 
   @Transactional

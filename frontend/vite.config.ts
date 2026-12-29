@@ -35,9 +35,12 @@ export default defineConfig({
         ],
       },
       workbox: {
+        // The version makes browsers fetch it again after a release
+        importScripts: [`push-sw.js?v=${version}`],
         navigateFallback: '/index.html',
         navigateFallbackDenylist: [/^\/api\//],
         globPatterns: ['**/*.{js,css,html,ico,png,svg,webmanifest}'],
+        globIgnores: ['push-sw.js'],
         runtimeCaching: [
           {
             // Health check: always hit the network, never serve from cache

@@ -12,6 +12,7 @@ import SuppliesPage from './pages/SuppliesPage'
 import NeedPage from './pages/NeedPage'
 import AddPage from './pages/AddPage'
 import PlacesPage from './pages/PlacesPage'
+import CheckPage from './pages/CheckPage'
 import NotFoundPage from './pages/NotFoundPage'
 
 function OldNeedPage() {
@@ -36,6 +37,7 @@ export default function App() {
                 <Route path="supplies" element={<SuppliesPage />} />
                 <Route path="supplies/:id" element={<NeedPage />} />
                 <Route path="places" element={<PlacesPage />} />
+                <Route path="check" element={<CheckPage />} />
                 <Route element={<RequireWrite />}>
                   <Route path="add" element={<AddPage />} />
                 </Route>

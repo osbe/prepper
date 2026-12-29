@@ -31,6 +31,11 @@ Everything else on the checklist opens from there.
 ### Places
 Every item can have a place. A box is a place that stands in another place, so moving the box moves everything in it. Several items can be moved at once. New places can be added wherever a place is chosen.
 
+### Checking the supplies
+A round goes place by place: still here, another count, or gone. One tap can confirm a whole place. It works offline and several people can share it, since what counts as this round is everything checked in the last 30 days.
+
+The household chooses how often. The start page says when it is time, and each phone can turn on notifications under "Kolla förrådet". They also tell about items that expire within 30 days. An iPhone only allows them when the app is on the home screen.
+
 ### Supplies
 Everything in one list: by date, with what to eat first at the top, or by need, with how much there is of each. Search finds items by name, note, need, kind of food, place or box.
 
@@ -84,6 +89,7 @@ npm run preview   # serve the production build locally
 |------|------|
 | `/` | Checklist |
 | `/add` | Add items (admin). `?need=ID` chooses what they count towards |
+| `/check` | A round through the places, and reminder settings |
 | `/places` | Places, boxes and what is in them |
 | `/supplies` | Everything in store. `?by=need` groups by need, `?q=` searches |
 | `/supplies/:id` | One need and its items |

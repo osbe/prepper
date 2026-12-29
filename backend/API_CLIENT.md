@@ -157,6 +157,7 @@ A specific batch you actually own, belonging to one product.
 | `location` | string | ≤ 255 chars. The name of a place. An unknown name creates it |
 | `operationId` | uuid | Only in requests. Send the same one when repeating a create, see section 6 |
 | `notes` | string | ≤ 255 chars |
+| `checkedOn` | date\|absent | **read-only**. When someone last saw that it is still there. Today when created |
 | `expiryStatus` | enum\|null | **read-only, server-computed** — `EXPIRED`, `APPROACHING`, or absent |
 
 One product has many stock entries. There is no nesting beyond it.
@@ -175,7 +176,8 @@ moves the box. Its contents follow, since entries only refer to the box.
 
 ### Household
 
-`people` and `days`. There is one, and `GET /household` answers `404` until someone has set it up.
+`people`, `days` and `checkEveryMonths`, how often the supplies are to be checked. The last can be left
+out of a PUT and then stays as it is. There is one household, and `GET /household` answers `404` until someone has set it up.
 
 `PUT /household` recalculates every target with `followsHousehold`. The first time, it also:
 
@@ -216,6 +218,7 @@ display strings. The backend never returns human-readable labels.
 | `POST` | `/products/{id}/stock` | admin | Returns `200` |
 | `PUT` | `/stock/{id}` | admin | Replaces all fields |
 | `POST` | `/stock/{id}/count-changes` | admin | `204`. Takes packages or puts them back |
+| `PUT` | `/stock/{id}/check` | admin | `{"checkedOn": "2026-12-29"}`. The latest date wins, so the order does not matter |
 | `PUT` | `/stock/{id}/place` | admin | Place only. `{"location": null}` for none |
 | `PATCH` | `/stock/{id}` | admin | Quantity per package only |
 | `DELETE` | `/stock/{id}` | admin | `204` |
@@ -223,6 +226,10 @@ display strings. The backend never returns human-readable labels.
 | `GET` | `/stock/expiring?days=N` | user | `days` defaults to 30 |
 | `GET` | `/stock/low` | user | Returns `Product`s, not stock entries |
 | `GET` | `/stock/known` | user | By name |
+| `GET` | `/push/key` | user | `publicKey`, for `applicationServerKey` |
+| `POST` | `/push/subscribe` | user | `204`. `endpoint`, `p256dh`, `auth` and `language` (`sv`, `en`). Safe to repeat |
+| `POST` | `/push/unsubscribe` | user | `204`. `endpoint` |
+| `POST` | `/push/test` | user | `204`. `endpoint`. `502` if the push service refuses |
 | `GET` | `/places` | user | By name |
 | `PUT` | `/places` | admin | Creates or moves. `409` if it would put a box in a box |
 | `PUT` | `/places/{id}` | admin | Renames. `409` if the name is taken |
@@ -321,6 +328,11 @@ client. If you must show a local countdown, accept that it can be off by one day
 `action.WATER.APPROACHING` or `action.MEDICINE.EXPIRED` — the intent being category-specific
 advice ("rotate your water", "check the dosage"). The backend ships no translations and no key
 list; the client owns all of that copy. With 8 categories and 2 statuses there are 16 keys.
+
+### Push messages
+
+Reminders are Web Push messages with JSON: `type` (`CHECK_DUE`, `EXPIRING` or `TEST`), `language`, and
+where it applies `count` and `names` (at most three). The client has the texts.
 
 ## 8. Validation
 

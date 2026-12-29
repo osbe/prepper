@@ -133,6 +133,12 @@ describe('applyProductOpsToCache', () => {
     })
   })
 
+  it('CHECK keeps the latest date, like the server', () => {
+    const check = (checkedOn: string) => op({ type: 'CHECK', entryId: 1, payload: { checkedOn } })
+    const [checked] = applyOpsToCache([entry(1)], [check('2026-12-02'), check('2026-12-01')])
+    expect(checked.checkedOn).toBe('2026-12-02')
+  })
+
   it('MOVE changes only the place', () => {
     const [moved] = applyOpsToCache([entry(1)], [op({ type: 'MOVE', entryId: 1, payload: { location: 'Attic' } })])
     expect(moved).toMatchObject({ ...entry(1), location: 'Attic' })

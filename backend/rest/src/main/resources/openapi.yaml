@@ -105,6 +105,91 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         "403":
           $ref: '#/components/responses/Forbidden'
+  /push/key:
+    get:
+      summary: Get the key that a browser needs to subscribe to notifications
+      operationId: getPushKey
+      tags:
+        - Push
+      responses:
+        "200":
+          description: The server's public VAPID key
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PushKey'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /push/subscribe:
+    post:
+      summary: Send reminders to this phone or browser
+      description: Safe to repeat. Replaces the keys and language of the same endpoint.
+      operationId: subscribeToPush
+      tags:
+        - Push
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushSubscription'
+      responses:
+        "204":
+          description: Subscribed
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /push/unsubscribe:
+    post:
+      summary: Stop sending reminders to this phone or browser
+      operationId: unsubscribeFromPush
+      tags:
+        - Push
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushEndpoint'
+      responses:
+        "204":
+          description: Not subscribed any more, or never was
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
+  /push/test:
+    post:
+      summary: Send a test notification to this phone or browser
+      operationId: sendTestPush
+      tags:
+        - Push
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PushEndpoint'
+      responses:
+        "204":
+          description: The push service has taken the message
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "502":
+          description: The push service could not be reached, or refused the message. The body is empty.
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
   /products:
     get:
       summary: List all products
@@ -515,6 +600,38 @@ paths:
           $ref: '#/components/responses/Unauthorized'
         "403":
           $ref: '#/components/responses/Forbidden'
+  /stock/{id}/check:
+    put:
+      summary: Note that a stock entry is still there
+      description: >
+        Kept if it is later than the last check, so checks made offline can be sent in any
+        order. A date in the future counts as today.
+      operationId: checkStockEntry
+      tags:
+        - Stock
+      parameters:
+        - $ref: '#/components/parameters/id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CheckRequest'
+      responses:
+        "200":
+          description: The checked stock entry
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StockEntry'
+        "404":
+          $ref: '#/components/responses/NotFound'
+        "400":
+          $ref: '#/components/responses/BadRequest'
+        "401":
+          $ref: '#/components/responses/Unauthorized'
+        "403":
+          $ref: '#/components/responses/Forbidden'
   /stock/{id}/count-changes:
     post:
       summary: Take packages from a stock entry, or put them back
@@ -787,6 +904,7 @@ components:
       required:
         - people
         - days
+        - checkEveryMonths
       properties:
         people:
           type: integer
@@ -794,6 +912,10 @@ components:
         days:
           type: integer
           format: int32
+        checkEveryMonths:
+          type: integer
+          format: int32
+          description: How often the household wants to check its supplies
     HouseholdRequest:
       type: object
       required:
@@ -810,6 +932,12 @@ components:
           format: int32
           minimum: 1
           maximum: 365
+        checkEveryMonths:
+          type: integer
+          format: int32
+          minimum: 1
+          maximum: 24
+          description: Left out, it stays as it is. 6 from the start.
         starterNeeds:
           type: array
           maxItems: 100
@@ -929,6 +1057,54 @@ components:
           type: string
           maxLength: 255
           description: Name of the place. Created if it is new. Leave out for no place.
+    CheckRequest:
+      type: object
+      required:
+        - checkedOn
+      properties:
+        checkedOn:
+          type: string
+          format: date
+    PushKey:
+      type: object
+      required:
+        - publicKey
+      properties:
+        publicKey:
+          type: string
+          description: Uncompressed P-256 key in base64url, as `applicationServerKey` wants it
+    PushEndpoint:
+      type: object
+      required:
+        - endpoint
+      properties:
+        endpoint:
+          type: string
+          maxLength: 2048
+    PushSubscription:
+      type: object
+      description: From `PushSubscription.toJSON()` in the browser
+      required:
+        - endpoint
+        - p256dh
+        - auth
+        - language
+      properties:
+        endpoint:
+          type: string
+          maxLength: 2048
+          description: Must belong to a known push service
+        p256dh:
+          type: string
+          maxLength: 255
+        auth:
+          type: string
+          maxLength: 255
+        language:
+          type: string
+          enum:
+            - sv
+            - en
     CountChange:
       type: object
       required:
@@ -1032,6 +1208,11 @@ components:
           format: date
         location:
           type: string
+        checkedOn:
+          type: string
+          format: date
+          readOnly: true
+          description: When someone last saw that it is still there. Absent if nobody has.
         notes:
           type: string
         expiryStatus:

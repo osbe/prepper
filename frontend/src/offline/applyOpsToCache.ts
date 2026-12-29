@@ -1,4 +1,5 @@
 import type { Answer, Product, ProductPayload, StockEntry, StockEntryPayload } from '../types'
+import { localDate } from '../localDate'
 import { syncingOpIds } from './db'
 import type { PendingOp } from './db'
 
@@ -35,6 +36,7 @@ export function applyOpsToCache(entries: StockEntry[], ops: PendingOp[]): StockE
           location: p.location ?? null,
           notes: p.notes ?? null,
           expiryStatus: null,
+          checkedOn: localDate(new Date(op.createdAt)),
         },
       ]
     } else if (op.type === 'PATCH' && op.entryId !== null) {
@@ -59,6 +61,9 @@ export function applyOpsToCache(entries: StockEntry[], ops: PendingOp[]): StockE
     } else if (op.type === 'CHANGE_COUNT' && op.entryId !== null) {
       const { change } = op.payload as { change: number }
       result = result.map((e) => (e.id === op.entryId ? { ...e, count: e.count + change } : e))
+    } else if (op.type === 'CHECK' && op.entryId !== null) {
+      const { checkedOn } = op.payload as { checkedOn: string }
+      result = result.map((e) => (e.id === op.entryId && checkedOn > (e.checkedOn ?? '') ? { ...e, checkedOn } : e))
     } else if (op.type === 'MOVE' && op.entryId !== null) {
       const { location } = op.payload as { location: string | null }
       result = result.map((e) => (e.id === op.entryId ? { ...e, location } : e))

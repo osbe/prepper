@@ -8,6 +8,7 @@ import java.util.List;
 import se.oskr.api.StockApi;
 import se.oskr.core.service.ProductService;
 import se.oskr.core.service.StockService;
+import se.oskr.model.CheckRequest;
 import se.oskr.model.CountChange;
 import se.oskr.model.KnownItem;
 import se.oskr.model.MoveRequest;
@@ -73,6 +74,15 @@ public class StockResource implements StockApi {
   public se.oskr.model.StockEntry moveStockEntry(Long id, MoveRequest body) {
     return stockService
         .move(id, body.getLocation())
+        .map(StockEntryMapper::toDto)
+        .orElseThrow(NotFoundException::new);
+  }
+
+  @Override
+  @RolesAllowed("admin")
+  public se.oskr.model.StockEntry checkStockEntry(Long id, CheckRequest body) {
+    return stockService
+        .check(id, body.getCheckedOn())
         .map(StockEntryMapper::toDto)
         .orElseThrow(NotFoundException::new);
   }

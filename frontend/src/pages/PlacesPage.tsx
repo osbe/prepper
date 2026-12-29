@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { Place } from '../types'
 import { useAllStock, useProducts } from '../hooks/useProducts'
@@ -8,7 +9,7 @@ import { useCanWrite } from '../context/useAuth'
 import { sameName } from '../offline/applyPlaceOps'
 import { useItemActions } from '../hooks/useItemActions'
 import { byDate } from '../components/supplies/supplies'
-import { placeLabel } from '../components/places/placeLabel'
+import { placeLabel, placesInOrder } from '../components/places/placeLabel'
 import PlacePicker from '../components/places/PlacePicker'
 import PlaceSheet from '../components/places/PlaceSheet'
 import ItemList from '../components/stock/ItemList'
@@ -17,14 +18,6 @@ import BottomSheet from '../components/ui/BottomSheet'
 import Toast from '../components/ui/Toast'
 import { chipClass } from '../components/ui/formClasses'
 import { EditIcon } from '../components/ui/icons'
-
-/** Every place followed by the boxes in it. */
-function inOrder(places: Place[]): Place[] {
-  const sorted = [...places].sort((a, b) => a.name.localeCompare(b.name, 'sv', { numeric: true }))
-  return sorted
-    .filter((p) => !p.inside)
-    .flatMap((p) => [p, ...sorted.filter((box) => box.inside && sameName(box.inside, p.name))])
-}
 
 export default function PlacesPage() {
   const { t } = useTranslation()
@@ -87,7 +80,7 @@ export default function PlacesPage() {
   }
 
   const error = move.error ?? savePlace.error
-  const groups = [...inOrder(places), null]
+  const groups = [...placesInOrder(places), null]
 
   return (
     <div>
@@ -99,6 +92,11 @@ export default function PlacesPage() {
           </button>
         )}
       </div>
+      {!selected && entries.length > 0 && (
+        <Link to="/check" className="flex items-center min-h-11 mb-4 font-medium text-green-700 dark:text-green-400">
+          {t('check.title')} ›
+        </Link>
+      )}
       {error && <p role="alert" className="text-red-600 dark:text-red-400 text-sm mb-4">{error.message}</p>}
       {selected && <p className="text-gray-600 dark:text-gray-300 mb-4">{t('places.select_hint')}</p>}
 

@@ -2,12 +2,13 @@ import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from 'react-i18next'
 import type { Area, Household, Product } from '../types'
-import { useProducts, useAnswerProduct } from '../hooks/useProducts'
+import { useAllStock, useProducts, useAnswerProduct } from '../hooks/useProducts'
 import { useHousehold, useSaveHousehold } from '../hooks/useHousehold'
 import { useExpiredStock, useExpiringStock } from '../hooks/useStock'
 import { useBackendStatus } from '../context/useBackendStatus'
 import { useCanWrite } from '../context/useAuth'
 import { groupByArea, progress } from '../components/checklist/checklist'
+import { DEFAULT_CHECK_EVERY_MONTHS, dueForCheck } from '../components/check/check'
 import { starterNeeds } from '../components/checklist/starterNeeds'
 import HouseholdForm from '../components/checklist/HouseholdForm'
 import NeedRow from '../components/checklist/NeedRow'
@@ -39,6 +40,7 @@ export default function ChecklistPage() {
   const { data: products = [], isLoading: productsLoading, isError: productsError } = useProducts()
   const { data: expired = [] } = useExpiredStock()
   const { data: expiring = [] } = useExpiringStock()
+  const { entries: stock } = useAllStock()
   const saveHousehold = useSaveHousehold()
   const answer = useAnswerProduct()
 
@@ -114,6 +116,8 @@ export default function ChecklistPage() {
             expired={expired}
             onShowNeed={(need) => navigate(`/supplies/${need.id}`)}
             onShowExpired={() => scrollTo('expired')}
+            dueCount={dueForCheck(stock, household.checkEveryMonths ?? DEFAULT_CHECK_EVERY_MONTHS).length}
+            onCheck={() => navigate('/check')}
             onShowArea={showArea}
           />
 

@@ -37,6 +37,7 @@ public class HouseholdResource implements HouseholdApi {
         householdService.save(
             body.getPeople(),
             body.getDays(),
+            body.getCheckEveryMonths(),
             starterNeeds.stream().map(productMapper::toData).toList()));
   }
 
@@ -44,6 +45,7 @@ public class HouseholdResource implements HouseholdApi {
     Household dto = new Household();
     dto.setPeople(household.people);
     dto.setDays(household.days);
+    dto.setCheckEveryMonths(household.checkEveryMonths);
     return dto;
   }
 }

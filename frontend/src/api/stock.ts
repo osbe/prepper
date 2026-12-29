@@ -13,6 +13,9 @@ export const getKnownItems = () =>
 export const changeStockEntryCount = (id: number, change: number, operationId: string) =>
   client.post(`/stock/${id}/count-changes`, { change, operationId })
 
+export const checkStockEntry = (id: number, checkedOn: string) =>
+  client.put<StockEntry>(`/stock/${id}/check`, { checkedOn }).then((r) => r.data)
+
 export const moveStockEntry = (id: number, location: string | null) =>
   client.put<StockEntry>(`/stock/${id}/place`, { location }).then((r) => r.data)
 

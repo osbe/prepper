@@ -6,7 +6,8 @@ import Toast from '../components/ui/Toast'
 import { useTakeOne } from './useTakeOne'
 
 export interface ItemActions {
-  take: (entry: StockEntry) => void
+  /** One package, unless told otherwise */
+  take: (entry: StockEntry, packages?: number) => void
   edit: (entry: StockEntry) => void
   isPending: boolean
   /** The edit form, the undo message and errors. Render it once, outside the lists: they may disappear when emptied. */
@@ -31,9 +32,9 @@ export function useItemActions(needs: Product[]): ItemActions {
         )}
         {taken && (
           <Toast
-            key={`${taken.id}-${taken.count}`}
-            message={t('stock_entry.took_one', {
-              name: taken.subType ?? needs.find((n) => n.id === taken.productId)?.name ?? '',
+            key={`${taken.entry.id}-${taken.entry.count}`}
+            message={t(taken.isGone ? 'stock_entry.all_gone' : 'stock_entry.took_one', {
+              name: taken.entry.subType ?? needs.find((n) => n.id === taken.entry.productId)?.name ?? '',
             })}
             actionLabel={t('common.undo')}
             onAction={undo}

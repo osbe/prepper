@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { KnownItem, Product, StockEntry, StockEntryPayload } from '../../types'
+import { localDate } from '../../localDate'
 import PlacePicker from '../places/PlacePicker'
 import { chipClass, errorClass, inputClass, labelClass, stepClass, submitClass } from '../ui/formClasses'
 import BestBefore from './BestBefore'
@@ -9,10 +10,6 @@ import { SIZE_UNITS, fromSize, sizeUnitFor, toSize } from './amounts'
 
 const MAX_SUGGESTIONS = 6
 const WATER_KEEPS_MONTHS = 6
-
-function localDate(date: Date): string {
-  return [date.getFullYear(), date.getMonth() + 1, date.getDate()].map((n) => String(n).padStart(2, '0')).join('-')
-}
 
 /** Nobody can say how long tap water keeps. Half a year is a reminder to change it. */
 function waterDate() {

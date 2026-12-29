@@ -12,17 +12,13 @@ The **mobile app** (`mobile/`) is on hold: security updates only. It has no test
 
 ## Now
 
-1. **Check round and reminder.** Place by place, one tap per item, and a message when it is time again. To decide: email, phone notification or something else.
-   *Done when* a round of the whole house takes a few minutes, and nobody has to remember when to do it.
-
-## Next
-
-2. **Crisis view and printout.** What there is, where, and how long it lasts. Read-only and offline.
+1. **Crisis view and printout.** What there is, where, and how long it lasts. Read-only and offline.
+   *Done when* someone who has never used the app can find food, water and light in the dark, with a dead phone.
 
 ## Later
 
-3. **Barcode scanning.** With the camera, to find an item already in the app. Looking up unknown items needs an outside service. *From mobile, where it is only simulated.*
-4. **Energy content of food**, for a better answer to how long it lasts.
+2. **Barcode scanning.** With the camera, to find an item already in the app. Looking up unknown items needs an outside service. *From mobile, where it is only simulated.*
+3. **Energy content of food**, for a better answer to how long it lasts.
 
 ## Not planned
 

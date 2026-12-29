@@ -35,6 +35,9 @@ An entry is `count` packages of `quantity` each. `count` can be missing in data 
 
 Places are referred to by **name**, so that a place added offline works before it has an ID. That is also why renaming and deleting need the server.
 
+### Reminders
+`src/push/push.ts` turns notifications on and off for the device. `public/push-sw.js` is loaded into the generated service worker and shows them. It cannot use i18next, so it has its own texts in both languages. Its messages are defined by `PushMessage` in the backend.
+
 ### Login
 `AuthProvider` asks `/me` who is logged in and shows `LoginPage` when nobody is. The session is an HttpOnly cookie, so code never sees it. Only the last known user (no password) is in `localStorage`, so that the app opens offline. A `401` on any request shows the login page over the mounted app, so forms keep their content.
 

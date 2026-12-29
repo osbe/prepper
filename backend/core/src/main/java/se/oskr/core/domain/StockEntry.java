@@ -30,4 +30,10 @@ public class StockEntry extends PanacheEntity {
   public Place place;
 
   public String notes;
+
+  /** When someone last saw that it is still there. */
+  public LocalDate checkedOn;
+
+  /** The expiry date that a reminder has been sent about. */
+  public LocalDate expiryRemindedFor;
 }

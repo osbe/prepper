@@ -14,7 +14,7 @@ import { addStockEntry, answerProduct, createProduct, getProduct, updateProduct,
 import { savePlace } from '../api/places'
 import { saveQueryCache } from '../offline/queryPersister'
 import { settleCount } from '../offline/applyOpsToCache'
-import { changeStockEntryCount, moveStockEntry, patchStockEntry, putStockEntry, deleteStockEntry } from '../api/stock'
+import { changeStockEntryCount, checkStockEntry, moveStockEntry, patchStockEntry, putStockEntry, deleteStockEntry } from '../api/stock'
 
 export function SyncProvider({ children }: { children: React.ReactNode }) {
   const qc = useQueryClient()
@@ -260,6 +260,8 @@ async function processSingleOp(
     } else if (op.type === 'CHANGE_COUNT') {
       const { change, operationId } = op.payload as { change: number; operationId: string }
       await changeStockEntryCount(resolvedEntryId!, change, operationId)
+    } else if (op.type === 'CHECK') {
+      await checkStockEntry(resolvedEntryId!, (op.payload as { checkedOn: string }).checkedOn)
     } else if (op.type === 'MOVE') {
       await moveStockEntry(resolvedEntryId!, (op.payload as { location: string | null }).location)
     } else if (op.type === 'SAVE_PLACE') {
@@ -277,9 +279,9 @@ async function processSingleOp(
     if (e instanceof NotFoundError) {
       await db.pendingOps.delete(op.id!)
       console.warn('[SyncProvider] op discarded (resource not found)', op)
-      // Removing what is already gone is not worth a warning
+      // Removing or checking what is already gone is not worth a warning
       const isTake = op.type === 'CHANGE_COUNT' && (op.payload as { change: number }).change < 0
-      return isTake || op.type === 'DELETE' || op.type === 'DELETE_PRODUCT' ? 'done' : 'rejected'
+      return isTake || op.type === 'CHECK' || op.type === 'DELETE' || op.type === 'DELETE_PRODUCT' ? 'done' : 'rejected'
     }
     // Permanent client error (bad data): discard the op so it doesn't block the queue forever
     if (e instanceof ClientError) {

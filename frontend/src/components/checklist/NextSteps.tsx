@@ -8,12 +8,15 @@ interface Props {
   expired: StockEntry[]
   onShowNeed: (need: Product) => void
   onShowExpired: () => void
+  /** Items that nobody has looked at for too long */
+  dueCount: number
+  onCheck: () => void
   onShowArea: (area: Area) => void
 }
 
 const MAX_NAMES = 3
 
-export default function NextSteps({ products, expired, onShowNeed, onShowExpired, onShowArea }: Props) {
+export default function NextSteps({ products, expired, onShowNeed, onShowExpired, dueCount, onCheck, onShowArea }: Props) {
   const { t } = useTranslation()
   const names = (list: string[]) =>
     list.slice(0, MAX_NAMES).join(', ') + (list.length > MAX_NAMES ? '…' : '')
@@ -41,6 +44,12 @@ export default function NextSteps({ products, expired, onShowNeed, onShowExpired
       title: t('next.expired', { count: expired.length }),
       detail: names(expiredNames),
       onClick: onShowExpired,
+    },
+    dueCount > 0 && {
+      key: 'check',
+      title: t('check.title'),
+      detail: t('next.check_detail', { count: dueCount }),
+      onClick: onCheck,
     },
     unanswered.length > 0 && {
       key: 'unanswered',

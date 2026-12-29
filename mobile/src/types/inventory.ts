@@ -83,6 +83,7 @@ export interface StockEntry {
   location?: string;
   notes?: string;
   expiryStatus?: ExpiryStatus | null;
+  checkedOn?: string;      // when someone last saw that it is still there
   isTemp?: boolean;
 }
 
