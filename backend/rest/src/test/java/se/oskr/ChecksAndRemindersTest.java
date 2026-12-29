@@ -234,6 +234,36 @@ class ChecksAndRemindersTest {
   }
 
   @Test
+  void refusesKeysThatCannotBeUsed() {
+    String notOnTheCurve = "B" + "A".repeat(86);
+    as("user")
+        .body(
+            "{\"endpoint\":\"%s\",\"p256dh\":\"%s\",\"auth\":\"%s\",\"language\":\"sv\"}"
+                .formatted(TABLET, notOnTheCurve, receiver.auth()))
+        .post("/push/subscribe")
+        .then()
+        .statusCode(400);
+  }
+
+  @Test
+  void oneBadSubscriptionDoesNotStopTheOthers() {
+    QuarkusTransaction.requiringNew()
+        .run(
+            () -> {
+              PushSubscription bad = new PushSubscription();
+              bad.endpoint = TABLET;
+              bad.p256dh = "B" + "A".repeat(86);
+              bad.auth = receiver.auth();
+              bad.language = "sv";
+              bad.persist();
+            });
+    subscribe(PHONE, "sv");
+    add("Corn", TODAY.plusDays(20));
+    remindOn(TODAY);
+    assertEquals(List.of(PHONE), pushServices.endpoints);
+  }
+
+  @Test
   void theKeyStaysTheSame() {
     String key = publicKey();
     assertEquals(87, key.length());

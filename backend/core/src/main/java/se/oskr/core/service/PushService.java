@@ -9,7 +9,6 @@ import jakarta.enterprise.context.ApplicationScoped;
 import jakarta.inject.Inject;
 import jakarta.persistence.EntityManager;
 import jakarta.transaction.Transactional;
-import java.io.IOException;
 import java.time.Duration;
 import java.util.Base64;
 import java.util.List;
@@ -54,6 +53,12 @@ public class PushService {
     }
     if (decode(p256dh).length != P256DH_BYTES || decode(auth).length != AUTH_BYTES) {
       throw new IllegalArgumentException("Invalid push keys");
+    }
+    try {
+      // Fails if the key is not a point on the curve
+      new WebPush(subject, keys()).getBody(new byte[0], decode(p256dh), decode(auth));
+    } catch (Exception e) {
+      throw new IllegalArgumentException("Invalid push keys", e);
     }
     entityManager
         .createNativeQuery(
@@ -112,8 +117,9 @@ public class PushService {
               body);
     } catch (JsonProcessingException e) {
       throw new IllegalStateException(e);
-    } catch (IOException | RuntimeException e) {
-      // One bad subscription must not keep the others from being told
+    } catch (Exception e) {
+      // One bad subscription must not keep the others from being told. The library is written in
+      // Kotlin, so it can throw checked exceptions that it does not declare.
       Log.warn("Could not send a push message", e);
       return false;
     }
